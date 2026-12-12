@@ -30,7 +30,7 @@ Then in VS Code run **Extensions: Install from VSIX…** and pick the `.vsix` fi
 1. Open a `.cpp` file. It must be a single file, like an online judge solution.
 2. Click the **Visualize** button in the editor title bar, or run **CodeViz: Visualize** from the Command Palette.
 3. If your program reads input, type it in the **Input** box of the CodeViz panel. It is remembered per file.
-4. CodeViz compiles your code with `g++ -std=c++17 -g -O0 -fno-omit-frame-pointer`, runs it under cvdb and records every step. Compile errors show as red squiggles in the editor.
+4. CodeViz compiles your code with `g++ -std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie`, runs it under cvdb and records every step. Compile errors show as red squiggles in the editor.
 5. Step through the run:
    - **← / →** or the buttons: one step back or forward
    - **Slider**: jump to any step
@@ -66,6 +66,7 @@ Run **CodeViz: Analyze Complexity**. Choose an input shape (for example "n, then
 
 - One `.cpp` file, one thread, GCC's standard library (libstdc++)
 - Built with `-O0`; optimized builds are not supported
+- Built with `-no-pie`, so run-time addresses match DWARF; position-independent executables are not supported yet
 - Long-running programs stop at the step limit; the last step says so
 
 ## Project layout
@@ -77,7 +78,8 @@ cvdb/        the debugger (C++): process control, ELF/DWARF, stepping, variables
   shim/           libcvheap.so, preloaded to track allocations
   tests/          unit tests
 extension/   the VS Code extension (TypeScript) and its webview (media/)
-tools/       gdb_trace.py (reference tracer) and the golden test script
+tools/       compile_flags.sh (the one compile command), build_samples.sh,
+             gdb_trace.py (reference tracer) and the golden test script
 samples/     test programs
 docs/        trace-format.md, the JSON format cvdb writes
 ```
@@ -85,7 +87,7 @@ docs/        trace-format.md, the JSON format cvdb writes
 ## Using cvdb on its own
 
 ```bash
-g++ -std=c++17 -g -O0 -fno-omit-frame-pointer main.cpp -o main
+g++ -std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie main.cpp -o main
 cvdb trace ./main --input in.txt --max-steps 5000 > trace.json
 ```
 
