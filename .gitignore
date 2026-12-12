@@ -1,0 +1,56 @@
+# --- cvdb: the C++ debugger ---------------------------------------
+# CMake writes everything here (README: cmake -B build)
+cvdb/build/
+build/
+# Compiled output, in case anything is built in place
+*.o
+*.a
+*.so
+*.so.*
+*.d
+cvdb/cvdb
+cvdb/libcvheap.so
+# --- extension: the VS Code extension -----------------------------
+.vscode/
+extension/node_modules/
+extension/out/
+extension/dist/
+extension/*.vsix
+extension/.vscode-test/
+npm-debug.log*
+# --- samples: compiled test programs ------------------------------
+# The sources are .cpp; anything built from them is disposable.
+# On WSL the binaries have no extension, so list them by name.
+samples/*.out
+samples/*.exe
+samples/[0-9][0-9]_*
+!samples/*.cpp
+!samples/*.in
+!samples/*.expected
+# Coverage files from the complexity analyzer
+*.gcno
+*.gcda
+*.gcov
+# --- traces and scratch output ------------------------------------
+# Recorded runs are regenerated on demand; never commit them.
+*.trace.json
+trace.json
+tools/golden/*.actual.json
+# --- editor and OS ------------------------------------------------
+# .vscode/settings.json is shared on purpose: it points CMake at cvdb/.
+# These are per-machine, so they stay out.
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
+.cache/
+compile_commands.json
+*.swp
+*~
+.DS_Store
+Thumbs.db
+# --- Python (tools/) ----------------------------------------------
+__pycache__/
+*.pyc
+.venv/
