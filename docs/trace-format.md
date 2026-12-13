@@ -117,8 +117,9 @@ Further kinds:
 
 - `r` is the text the panel prints; `ty` is the declared type.
 - `addr` is always a hex string, `"0x0"` for null — the panel draws ∅ for it.
-  A non-null `addr` absent from the current heap map is a **dangling** pointer
-  and is drawn red. Pointers are *not* resolved in the value record; the panel
+  A non-null `addr` that was a heap block earlier in the run and is absent
+  from the current heap map is a **dangling** pointer and is drawn red; other
+  addresses are resolved through the frames' `at` (`docs/decisions.md` §3.17). Pointers are *not* resolved in the value record; the panel
   follows them through the heap map, which is what lets it draw arrows.
 - `k:"opaque"` is the escape hatch for a type cvdb cannot decode. It is not an
   error; the panel shows `r` verbatim.
@@ -144,17 +145,26 @@ A frame's identity includes its locals: `main` with `i = 3` and `main` with
 `i = 4` are different frames. Interned.
 
 ```json
-{"t":"frm","id":7,"fn":1,"line":13,"loc":[["head",21],["value",12],["fresh",20]]}
+{"t":"frm","id":7,"fn":1,"line":13,"loc":[["head",21],["value",12],["fresh",20]],
+ "at":[["0x7fffffffde68",8],["0x7fffffffde64",4],["0x7fffffffde78",8]]}
 ```
 
 `loc` is in declaration order. A local not yet in scope is omitted rather than
 given a junk value.
 
+`at` runs parallel to `loc`: each local's own address (hex) and size in bytes,
+or `null` for a reference, whose referent is already in its `ref` value. It
+is what lets the panel draw a pointer to a local, or to a cell of a local
+array, as an arrow (`docs/decisions.md` §3.17). It is part of the interned
+record. Older traces have no `at`; a reader treats that as "no addresses
+known" and draws such pointers without arrows.
+
 The program's **globals** — variables defined at file scope in the user's
 source, `static` ones included — are a frame with no function and no line:
 
 ```json
-{"t":"frm","id":3,"fn":null,"line":null,"loc":[["n",12],["grid",40]]}
+{"t":"frm","id":3,"fn":null,"line":null,"loc":[["n",12],["grid",40]],
+ "at":[["0x4c6150",4],["0x4c6160",400]]}
 ```
 
 A step names it in `g`. It is never part of a `stk`.

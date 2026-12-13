@@ -1,6 +1,6 @@
 // CRASHES ON PURPOSE: recursion with no base case that is ever reached,
 // so the stack runs out.
-// Expected: a red banner saying stack overflow, and a very tall stack.
+// Expected: the step limit comes first, so an amber banner that adds "the stack was still growing: likely unbounded recursion" (docs/decisions.md 3.3), above a very tall stack.
 #include <cstdio>
 
 int depth_reached = 0;

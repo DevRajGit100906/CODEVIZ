@@ -14,6 +14,7 @@ cvdb/libcvheap.so
 extension/node_modules/
 extension/out/
 extension/dist/
+extension/bin/
 extension/*.vsix
 extension/.vscode-test/
 npm-debug.log*

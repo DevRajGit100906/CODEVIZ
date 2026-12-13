@@ -26,12 +26,13 @@ goes in it*. Read that one first.
 | `samples/*.cpp` | 15 programs, all have content, all compile |
 | `tools/gdb_trace.py` | written: the reference tracer. Reproduces both fixtures exactly; writes a valid trace for all 15 samples |
 | `tools/validate_trace.py` | written: checks a trace against the format, and compares two traces step by step |
-| `tools/run_golden_tests.sh` | written: traces each fixture's program and compares it with the fixture. 2 of 2 pass |
-| `cvdb/` | 34 files, all empty |
-| `extension/` | scaffolded from the VS Code extension template; no CodeViz code yet |
+| `tools/run_golden_tests.sh` | written: traces each fixture's program with both tracers and compares it with the fixture. 4 of 4 pass |
+| `tools/compare_tracers.sh` | written: traces every sample with both tracers and diffs them; the expected differences are in §3.19 |
+| `cvdb/` | written: the debugger. Passes both fixtures; agrees with `gdb_trace.py` on 8 of 15 samples, and the other 7 differ only as §3.19 explains. Unit tests in `cvdb/tests` |
+| `extension/` | written: compile with squiggles, record with cvdb, the panel, editor line arrows, the complexity analyzer |
 
 The two fixtures are the contract. The visualizer is developed against them,
-and both tracers must reproduce them: `gdb_trace.py` does.
+and both tracers must reproduce them: both do.
 
 ---
 
@@ -833,6 +834,27 @@ addresses so the reader can resolve stack pointers itself. The second also
 unblocks drawing references as aliases (§3.12). Must be decided before the
 panel draws arrows.
 
+**Decided: frames carry their locals' addresses.** Every `frm` record has
+`at`, parallel to `loc`: each local's own address and size in bytes, or
+`null` for a reference (its referent is already in the `ref` value). Both
+tracers write it; it is additive, and the golden comparison ignores it, so
+the fixtures stand. The panel resolves a non-null pointer in this order:
+
+1. the start of a heap block: an arrow to the object;
+2. inside a local or global of the current step (`at` range): an arrow to
+   that variable, or to the array cell it points at (index = offset ÷
+   (size ÷ element count));
+3. inside a heap array whose element type has a known size: an arrow to the
+   cell;
+4. an address that was a heap block earlier in the run and is not now:
+   **dangling**, drawn as a red ✖;
+5. anything else (library-owned memory such as `make_unique`'s, or a frame
+   that is not drawn): a hollow dot, with the address on hover. Not red: it
+   is not known to be wrong.
+
+A `ref` whose referent is a drawn variable is labelled with that variable's
+name, which is the alias drawing §3.12 deferred.
+
 ### 3.18 A deep stack makes every step's `stk` record large
 
 `stk` lists every frame id, and a deep recursion changes the innermost frame
@@ -840,6 +862,68 @@ every step, so nothing is shared. `13_deep_recursion` at 1,000 frames writes a
 13.7 MB trace, almost all of it `stk` records. A delta encoding like `hp`'s
 (`base` plus the frames that changed at the top) would make it proportional to
 what changed. Not urgent: only runaway recursion reaches this.
+
+The panel copes with it: a stack deeper than 40 frames shows the outer 8 and
+the inner 16 with a "⋮ N more frames" row between them that expands on click.
+A 5,000-step, 1,000-frame trace (14 MB) loads and steps in about 0.1 s a step.
+
+### 3.19 Where cvdb and `gdb_trace.py` step differently
+
+`tools/compare_tracers.sh` runs both tracers on every sample. They agree on 8
+of 15. The other 7 differ for three reasons, each understood and left as is:
+
+- **Lines that start with inlined library code.** GCC inlines
+  `always_inline` helpers such as `std::allocator`'s constructor even at
+  `-O0`, so `std::string s = "visual";` begins with rows that belong to
+  `allocator.h`. gdb treats them as an inline frame to skip and only stops
+  again on the *next* line; cvdb stops on the declaration line itself. cvdb's
+  is the better behaviour for the user, so `gdb_trace.py` was not changed
+  (`08_map`, `09_grid_dp`, `10_strings`, `15_testcases`).
+- **A stop after a return that lands on a row start.** `gdb_trace.py` leaves
+  a call with `finish` and then stops if the return address happens to start
+  a line-table row, which shows the caller's line a second time. cvdb follows
+  gdb's own `step` rule (§1.5): same line, no stop (`06_bst`).
+- **Uninitialised values.** The two tracers start the program with different
+  environments, so stack garbage differs (`01_arrays`, `13_deep_recursion`).
+  The panel draws those values as `?` anyway (§3.12).
+
+Every state `gdb_trace.py` shows also appears in cvdb's trace; cvdb has a few
+extra stops.
+
+### 3.20 How cvdb works, and what it decided on the way
+
+- **Stepping.** cvdb single-steps instructions while the program is in a
+  function whose code is in the user's file, and stops at the start of a
+  line-table row of the user's file whose line differs from the current one
+  (§1.5). Entering a user function stops at its post-prologue address, found
+  the way gdb finds it for GCC code (`endbr64; push %rbp; mov %rsp,%rbp`,
+  then the next row). A call that leaves user code (a PLT stub, or a template
+  instantiated from a header) is run at full speed to a breakpoint on its
+  return address, with breakpoints on every user function's entry so
+  callbacks such as `sort` comparators are caught (§2.2).
+- **The call stack** is kept by cvdb itself (push on entry, pop on `ret`,
+  pruned by the stack pointer), so frames above library code need no
+  unwinding through code built without frame pointers.
+- **Heap events** (§3.10) are seen at the PLT: a step from user code into
+  the stub for `malloc`, `operator new`, `free` or `operator delete` *is* a
+  call made directly from user code. No breakpoints in libc are needed.
+- **`std::__glibcxx_assert_fail`** gets a breakpoint on its PLT stub; a later
+  `SIGABRT` with it seen is rule 2 of §3.9.
+- **Return values** are read right after the `ret` executes, by the System V
+  rules: `rax`/`rdx`, `xmm0`/`xmm1`, `st0`, or memory at `rax` for types
+  passed by reference or larger than 16 bytes.
+- **Output and time limits are also checked inside a step**, every 1,024
+  instructions, so a one-line infinite loop or a printing loop on one line
+  still ends with a `limit` step rather than hanging.
+- **The program's environment** loses `LINES`, `COLUMNS` (§1.17) and any
+  `CODEVIZ_*` variable.
+- **Display decisions shared by both tracers:** compiler-generated locals
+  (`__for_range` and friends), empty base classes (such as `std::pair`'s
+  `__pair_base`) and vtable pointers are not shown; `std::array` is a `seq`.
+- **cvdb only:** standard-library types it has no decoder for are `opaque`
+  `"{…}"` rather than their internals; iterators are `opaque` with the element
+  they point at as text (`end()` for a map's end); `std::bitset` is a `str` of
+  bits.
 
 ---
 
@@ -864,12 +948,14 @@ Recorded so they are not re-introduced:
 
 ## 5. Next step
 
-The reference tracer is done: `tools/gdb_trace.sh prog.cpp [input]` writes a
-trace, `tools/validate_trace.py` checks it, and `tools/run_golden_tests.sh`
-holds it to the fixtures.
-Next, either half can be built against that:
+Both tracers and the extension are written. What is known to be missing:
 
-- **the panel**, against `fixtures/*.trace.jsonl` and real traces from
-  `gdb_trace.sh`. §3.17 must be settled before it draws arrows.
-- **cvdb**, which is held to the same golden tests: point
-  `run_golden_tests.sh` at it instead of `gdb_trace.sh`.
+- **Position-independent executables.** cvdb relies on `-no-pie` (DWARF
+  addresses equal run-time addresses); supporting PIE means adding the load
+  base from `/proc/PID/maps`.
+- **Input tracking with `sync_with_stdio(false)`** (§3.8): read `cin`'s own
+  streambuf instead of stdin's `FILE`.
+- **Exceptions and `longjmp`** unwind without a `ret`; cvdb prunes dead frames
+  by the stack pointer, but a throw out of a library call is not caught as a
+  return, so the recording continues to the end of the program without stops.
+- **§3.18**, a delta encoding for `stk`, if deep traces become a problem.

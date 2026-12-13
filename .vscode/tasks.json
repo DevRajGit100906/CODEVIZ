@@ -1,0 +1,54 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "build extension",
+			"type": "shell",
+			"command": "npm run compile",
+			"options": {
+				"cwd": "${workspaceFolder}/extension"
+			},
+			"group": "build",
+			"problemMatcher": [
+				"$tsc"
+			],
+			"presentation": {
+				"reveal": "silent",
+				"panel": "shared",
+				"clear": true
+			}
+		},
+		{
+			"label": "build cvdb",
+			"type": "shell",
+			"command": "cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j",
+			"options": {
+				"cwd": "${workspaceFolder}/cvdb"
+			},
+			"group": "build",
+			"problemMatcher": [
+				"$gcc"
+			]
+		},
+		{
+			"label": "golden tests",
+			"type": "shell",
+			"command": "tools/run_golden_tests.sh",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"group": "test",
+			"problemMatcher": []
+		},
+		{
+			"label": "compare tracers",
+			"type": "shell",
+			"command": "tools/compare_tracers.sh",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"group": "test",
+			"problemMatcher": []
+		}
+	]
+}

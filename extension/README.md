@@ -1,71 +1,34 @@
-# codeviz README
+# CodeViz
 
-This is the README for your extension "codeviz". After writing up a brief description, we recommend including the following sections.
+See your C++ program run, one line at a time, the way CodeChef's code visualizer shows it: the call stack with every local variable, objects on the heap with arrows from the pointers that reach them, STL containers as cells and tables, and the program's output and input as they are written and read.
 
 ## Features
 
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
-
-For example if there is an image subfolder under your extension project workspace:
-
-\!\[feature X\]\(images/feature-x.png\)
-
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
+- **Visualize** (▶ in the editor title bar, or Ctrl+Alt+V): compiles the open `.cpp` file, records the run with the bundled **cvdb** debugger and opens the CodeViz panel beside the code.
+- **Step** with First / Prev / Play / Next / Last, the slider, ← / → in the panel, or Ctrl+Alt+← / → in the editor. The editor marks the next line to execute (red arrow) and the line that just executed (green arrow).
+- **Frames and objects**: one box per call, globals on top, return values on return steps; heap objects as linked lists and trees; pointers drawn as arrows to heap objects, stack variables and array cells; `nullptr` as ∅ and dangling pointers as a red ✖.
+- **Containers**: `vector` with spare capacity, `string`, `map`, `set`, `unordered_map`, `deque`, `list`, `stack`, `queue`, `priority_queue`, `array`, `pair`, `tuple`, smart pointers, iterators; 2-D arrays and `vector<vector<int>>` as grids, so a DP table fills in cell by cell.
+- **Changes** since the previous step flash yellow; uninitialised locals show as `?`.
+- **Crashes**: null pointer, out of bounds (raw arrays and `vector`), stack overflow and division by zero end the recording with a banner and the line marked in red.
+- **Input and output**: type the program's input once per file; the panel crosses out what has been read and shows what has been printed so far.
+- **Analyze Complexity** (graph button): runs the program on growing random inputs of a shape you choose, counts line executions with gcov, and reports the best-fit growth rate with a chart, the hottest lines and a time-limit estimate.
 
 ## Requirements
 
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
+- Linux, or Windows with **WSL2** and VS Code connected to WSL (cvdb uses `ptrace`).
+- `g++` (GCC 11 or newer) with `gcov`.
 
-## Extension Settings
+## Settings
 
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `codeviz.compilerPath` | `g++` | Compiler to use |
+| `codeviz.cppStandard` | `c++17` | Value passed to `-std=` |
+| `codeviz.extraFlags` | (empty) | Extra compiler flags |
+| `codeviz.maxSteps` | `5000` | Recording stops after this many steps |
+| `codeviz.maxSeconds` | `10` | Recording stops after this many seconds |
+| `codeviz.cvdbPath` | (empty) | Path to cvdb, if not the bundled one |
 
-For example:
+## Limits
 
-This extension contributes the following settings:
-
-* `myExtension.enable`: Enable/disable this extension.
-* `myExtension.thing`: Set to `blah` to do something.
-
-## Known Issues
-
-Calling out known issues can help limit users opening duplicate issues against your extension.
-
-## Release Notes
-
-Users appreciate release notes as you update your extension.
-
-### 1.0.0
-
-Initial release of ...
-
-### 1.0.1
-
-Fixed issue #.
-
-### 1.1.0
-
-Added features X, Y, and Z.
-
----
-
-## Following extension guidelines
-
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
-
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
-
-## Working with Markdown
-
-You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
-
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
-* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
-
-## For more information
-
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
-
-**Enjoy!**
+One `.cpp` file, one thread, GCC's libstdc++, built with `-O0 -no-pie`. A line with several statements runs as one step.

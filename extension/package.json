@@ -1,31 +1,168 @@
 {
   "name": "codeviz",
   "displayName": "CodeViz",
-  "description": "Visualize C++ programs step by step",
-  "version": "0.0.1",
+  "description": "Visualize C++ programs step by step: call stack, heap with pointer arrows, STL containers, crashes and time complexity",
+  "version": "0.1.0",
+  "publisher": "codeviz",
   "engines": {
     "vscode": "^1.150.0"
   },
   "categories": [
-    "Other"
+    "Debuggers",
+    "Education",
+    "Visualization"
   ],
-  "activationEvents": [],
+  "keywords": [
+    "c++",
+    "visualizer",
+    "competitive programming",
+    "codechef",
+    "debugger"
+  ],
+  "activationEvents": [
+    "onLanguage:cpp"
+  ],
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "codeviz.helloWorld",
-        "title": "Hello World"
+        "command": "codeviz.visualize",
+        "title": "Visualize",
+        "category": "CodeViz",
+        "icon": "$(play-circle)"
+      },
+      {
+        "command": "codeviz.analyzeComplexity",
+        "title": "Analyze Complexity",
+        "category": "CodeViz",
+        "icon": "$(graph-line)"
+      },
+      {
+        "command": "codeviz.nextStep",
+        "title": "Next Step",
+        "category": "CodeViz"
+      },
+      {
+        "command": "codeviz.previousStep",
+        "title": "Previous Step",
+        "category": "CodeViz"
+      },
+      {
+        "command": "codeviz.stop",
+        "title": "Stop Recording",
+        "category": "CodeViz"
       }
-    ]
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "codeviz.visualize",
+          "when": "resourceLangId == cpp",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeviz.analyzeComplexity",
+          "when": "resourceLangId == cpp",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "codeviz.visualize",
+          "when": "editorLangId == cpp"
+        },
+        {
+          "command": "codeviz.analyzeComplexity",
+          "when": "editorLangId == cpp"
+        },
+        {
+          "command": "codeviz.nextStep",
+          "when": "codeviz.active"
+        },
+        {
+          "command": "codeviz.previousStep",
+          "when": "codeviz.active"
+        },
+        {
+          "command": "codeviz.stop",
+          "when": "codeviz.active"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "codeviz.visualize",
+        "key": "ctrl+alt+v",
+        "mac": "cmd+alt+v",
+        "when": "editorLangId == cpp"
+      },
+      {
+        "command": "codeviz.nextStep",
+        "key": "ctrl+alt+right",
+        "mac": "cmd+alt+right",
+        "when": "codeviz.active && editorLangId == cpp"
+      },
+      {
+        "command": "codeviz.previousStep",
+        "key": "ctrl+alt+left",
+        "mac": "cmd+alt+left",
+        "when": "codeviz.active && editorLangId == cpp"
+      }
+    ],
+    "configuration": {
+      "title": "CodeViz",
+      "properties": {
+        "codeviz.compilerPath": {
+          "type": "string",
+          "default": "g++",
+          "description": "Compiler to use."
+        },
+        "codeviz.cppStandard": {
+          "type": "string",
+          "default": "c++17",
+          "enum": [
+            "c++11",
+            "c++14",
+            "c++17",
+            "c++20",
+            "gnu++17",
+            "gnu++20"
+          ],
+          "description": "Value passed to -std=."
+        },
+        "codeviz.extraFlags": {
+          "type": "string",
+          "default": "",
+          "description": "Extra compiler flags, for example -DLOCAL."
+        },
+        "codeviz.maxSteps": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 1,
+          "description": "Recording stops after this many steps."
+        },
+        "codeviz.maxSeconds": {
+          "type": "number",
+          "default": 10,
+          "minimum": 0,
+          "description": "Recording stops after this many seconds (0 turns the clock off)."
+        },
+        "codeviz.cvdbPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the cvdb debugger. Empty: the copy bundled with the extension, then cvdb/build/cvdb in the workspace, then cvdb on PATH."
+        }
+      }
+    }
   },
   "scripts": {
-    "vscode:prepublish": "npm run package",
+    "vscode:prepublish": "npm run package && node scripts/copy-cvdb.js",
     "compile": "npm run check-types && npm run lint && node esbuild.js",
     "watch": "npm-run-all -p watch:*",
     "watch:esbuild": "node esbuild.js --watch",
     "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
     "package": "npm run check-types && npm run lint && node esbuild.js --production",
+    "copy-cvdb": "node scripts/copy-cvdb.js",
     "compile-tests": "tsc -p . --outDir out",
     "watch-tests": "tsc -p . -w --outDir out",
     "pretest": "npm run compile-tests && npm run compile && npm run lint",

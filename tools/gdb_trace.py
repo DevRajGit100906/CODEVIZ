@@ -113,6 +113,18 @@ def float_r(x):
     return "%.17g" % x
 
 
+def is_empty(t):
+    t = t.strip_typedefs()
+    if t.code not in (C.TYPE_CODE_STRUCT, C.TYPE_CODE_UNION):
+        return False
+    for f in t.fields():
+        if not hasattr(f, "bitpos") or f.artificial:
+            continue
+        if not f.is_base_class or not is_empty(f.type):
+            return False
+    return True
+
+
 def template_base(t):
     name = t.tag or t.name or str(t)
     return re.sub(r"<.*", "", name)
@@ -468,6 +480,8 @@ class Renderer:
             if depth >= MAX_DEPTH:
                 return self.opaque(ty, ELLIPSIS)
             if code in (C.TYPE_CODE_STRUCT, C.TYPE_CODE_UNION):
+                if template_base(t) == "std::array":
+                    return self.std_array(v, ty, depth)
                 vis = gdb.default_visualizer(v)
                 if vis is not None:
                     return self.pretty(v, vis, ty, t, depth)
@@ -556,11 +570,28 @@ class Renderer:
             rec["trunc"] = {"shown": cap, "total": len(text)}
         return self.T.intern("val", rec)
 
+    def std_array(self, v, ty, depth):
+        elems = v["_M_elems"]
+        et = elems.type.strip_typedefs()
+        n = 0
+        if et.code == C.TYPE_CODE_ARRAY:
+            lo, hi = et.range()
+            n = hi - lo + 1
+        shown = self.take(max(n, 0))
+        e = [self.value(elems[i], depth + 1) for i in range(shown)]
+        rec = {"k": "seq", "ty": ty, "e": e}
+        if shown < n:
+            rec["e"] = e + [ELLIPSIS]
+            rec["trunc"] = {"shown": shown, "total": n}
+        return self.T.intern("val", rec)
+
     def struct(self, v, t, ty, depth):
         fields = []
         for f in t.fields():
             if not hasattr(f, "bitpos"):
                 continue                      # a static member
+            if f.artificial or (f.is_base_class and is_empty(f.type)):
+                continue
             name = str(f.type) if f.is_base_class else (f.name or "<anon>")
             fields.append([name, self.value(v[f], depth + 1)])
         return self.T.intern("val", {"k": "struct", "ty": ty, "f": fields})
@@ -994,6 +1025,8 @@ class Tracer:
             for s in b:
                 if not (s.is_variable or s.is_argument) or s.name in names:
                     continue
+                if getattr(s, "is_artificial", False) and not s.is_argument:
+                    continue
                 ident = (s.name, s.line)
                 in_chain.add(ident)
                 # Hidden on the line that declares it, until it has been seen:
@@ -1032,11 +1065,17 @@ class Tracer:
             return m[4]
         b0, s0, st0 = R.budget, len(R.sightings), R.starved
         loc = [[v.name, R.var(uf.frame, v)] for v in uf.vars]
-        fid = self.tables.intern("frm", {"fn": uf.fn, "line": uf.line, "loc": loc})
+        fid = self.tables.intern("frm", {"fn": uf.fn, "line": uf.line, "loc": loc,
+                                          "at": self.at_of(uf.vars)})
         if span is not None:
             uf.memo = (uf.line,) + span + (fid, b0 - R.budget, R.starved != st0,
                                            R.sightings[s0:])
         return fid
+
+    @staticmethod
+    def at_of(vs):
+        return [[hexaddr(v.addr), v.type.strip_typedefs().sizeof]
+                if v.ref_type is None and v.addr is not None else None for v in vs]
 
     # -- one step
 
@@ -1130,7 +1169,8 @@ class Tracer:
         g = None
         if self.global_vars:
             g = self.tables.intern("frm", {"fn": None, "line": None, "loc": [
-                [v.name, R.var(None, v)] for v in self.global_vars]})
+                [v.name, R.var(None, v)] for v in self.global_vars],
+                "at": self.at_of(self.global_vars)})
         hp = self.render_heap(R)
         line = self.tracked[-1].line if self.tracked else 0
         step = {"t": "step", "i": i, "line": line, "ev": ev, "stk": stk, "hp": hp,

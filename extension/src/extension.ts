@@ -1,26 +1,53 @@
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
-
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
-export function activate(context: vscode.ExtensionContext) {
-
-	// Use the console to output diagnostic information (console.log) and errors (console.error)
-	// This line of code will only be executed once when your extension is activated
-	console.log('Congratulations, your extension "codeviz" is now active!');
-
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('codeviz.helloWorld', () => {
-		// The code you place here will be executed every time your command is executed
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from CodeViz!');
-	});
-
-	context.subscriptions.push(disposable);
+import { ComplexityAnalyzer } from './complexity';
+import { CompileDiagnostics, LineMarker } from './diagnostics';
+import { VizPanel } from './panel';
+async function cppDocument(uri?: vscode.Uri): Promise<vscode.TextDocument | undefined> {
+	if (uri instanceof vscode.Uri) {
+		return vscode.workspace.openTextDocument(uri);
+	}
+	const active = vscode.window.activeTextEditor?.document;
+	if (active && active.languageId === 'cpp') {
+		return active;
+	}
+	if (VizPanel.current?.document) {
+		return VizPanel.current.document;
+	}
+	const visible = vscode.window.visibleTextEditors.find(e => e.document.languageId === 'cpp');
+	if (visible) {
+		return visible.document;
+	}
+	void vscode.window.showWarningMessage('CodeViz: open a C++ (.cpp) file first.');
+	return undefined;
 }
-
-// This method is called when your extension is deactivated
-export function deactivate() {}
+export function activate(context: vscode.ExtensionContext): void {
+	const media = vscode.Uri.joinPath(context.extensionUri, 'media');
+	const diagnostics = new CompileDiagnostics();
+	const marker = new LineMarker(media);
+	const services = { context, diagnostics, marker };
+	const analyzer = new ComplexityAnalyzer(context, diagnostics);
+	context.subscriptions.push(
+		diagnostics,
+		marker,
+		analyzer,
+		vscode.commands.registerCommand('codeviz.visualize', async (uri?: vscode.Uri) => {
+			const doc = await cppDocument(uri);
+			if (doc) {
+				VizPanel.show(services, doc, true);
+			}
+		}),
+		vscode.commands.registerCommand('codeviz.analyzeComplexity', async (uri?: vscode.Uri) => {
+			const doc = await cppDocument(uri);
+			if (doc) {
+				await analyzer.run(doc);
+			}
+		}),
+		vscode.commands.registerCommand('codeviz.nextStep', () => VizPanel.current?.key('next')),
+		vscode.commands.registerCommand('codeviz.previousStep', () => VizPanel.current?.key('prev')),
+		vscode.commands.registerCommand('codeviz.stop', () => VizPanel.current?.stop()),
+		{ dispose: () => VizPanel.current?.dispose() }
+	);
+}
+export function deactivate(): void {
+	VizPanel.current?.dispose();
+}
