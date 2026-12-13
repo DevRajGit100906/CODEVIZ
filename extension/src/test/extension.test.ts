@@ -3,13 +3,13 @@ import * as vscode from 'vscode';
 import { bestFit, parseBound, slope } from '../complexity';
 import { splitArgs, traceFlags } from '../compiler';
 import { parseGcc } from '../diagnostics';
-suite('CodeViz', () => {
+suite('CP Iterator', () => {
 	test('the extension contributes its commands', async () => {
-		const ext = vscode.extensions.all.find(e => e.packageJSON.name === 'codeviz');
+		const ext = vscode.extensions.all.find(e => e.packageJSON.name === 'competitive-programming-iterator');
 		assert.ok(ext);
 		await ext.activate();
 		const commands = await vscode.commands.getCommands(true);
-		for (const c of ['codeviz.visualize', 'codeviz.analyzeComplexity', 'codeviz.nextStep', 'codeviz.previousStep']) {
+		for (const c of ['cpiterator.visualize', 'cpiterator.analyzeComplexity', 'cpiterator.nextStep', 'cpiterator.previousStep']) {
 			assert.ok(commands.includes(c), c);
 		}
 	});

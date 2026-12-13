@@ -91,7 +91,7 @@ bool Process::spawn(const std::string &exe, const std::string &input_path, std::
         unsetenv("COLUMNS");
         std::vector<std::string> drop;
         for (char **e = environ; e && *e; ++e)
-            if (std::strncmp(*e, "CODEVIZ_", 8) == 0) drop.push_back(std::string(*e).substr(0, std::string(*e).find('=')));
+            if (std::strncmp(*e, "CPI_", 4) == 0) drop.push_back(std::string(*e).substr(0, std::string(*e).find('=')));
         for (auto &d : drop) unsetenv(d.c_str());
         char *argv[] = {const_cast<char *>(exe.c_str()), nullptr};
         execv(exe.c_str(), argv);

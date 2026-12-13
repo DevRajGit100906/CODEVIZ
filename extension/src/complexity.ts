@@ -233,12 +233,12 @@ export class ComplexityAnalyzer implements vscode.Disposable {
 		if (doc.isDirty && !(await doc.save())) {
 			return;
 		}
-		const key = `codeviz.complexity:${doc.uri.toString()}`;
+		const key = `cpiterator.complexity:${doc.uri.toString()}`;
 		const last = this.context.workspaceState.get<{ shape?: string; bound?: string; tl?: string; cmd?: string }>(key, {});
 		const items: (vscode.QuickPickItem & { id: string })[] = SHAPES.map(s => ({ id: s.id, label: s.label, description: s.id === last.shape ? 'last used' : undefined, detail: `e.g. ${s.detail}` }));
 		items.push({ id: 'custom', label: 'Custom generator command…', detail: 'A command that prints one input of size {n}, e.g. python3 gen.py {n}', description: last.shape === 'custom' ? 'last used' : undefined });
 		items.sort((a, b) => (a.id === last.shape ? -1 : 0) - (b.id === last.shape ? -1 : 0));
-		const pick = await vscode.window.showQuickPick(items, { title: 'CodeViz: Analyze Complexity (1/3)', placeHolder: 'What does one input look like?' });
+		const pick = await vscode.window.showQuickPick(items, { title: 'CP Iterator: Analyze Complexity (1/3)', placeHolder: 'What does one input look like?' });
 		if (!pick) {
 			return;
 		}
@@ -250,11 +250,11 @@ export class ComplexityAnalyzer implements vscode.Disposable {
 			}
 			command = c;
 		}
-		const boundText = await vscode.window.showInputBox({ title: 'CodeViz: Analyze Complexity (2/3)', prompt: 'Largest n allowed by the problem (for example n ≤ 2·10^5, 1e5 or 200000)', value: last.bound || 'n <= 200000', validateInput: v => parseBound(v) ? undefined : 'Enter a number such as 200000, 2e5 or 2*10^5' });
+		const boundText = await vscode.window.showInputBox({ title: 'CP Iterator: Analyze Complexity (2/3)', prompt: 'Largest n allowed by the problem (for example n ≤ 2·10^5, 1e5 or 200000)', value: last.bound || 'n <= 200000', validateInput: v => parseBound(v) ? undefined : 'Enter a number such as 200000, 2e5 or 2*10^5' });
 		if (!boundText) {
 			return;
 		}
-		const tlText = await vscode.window.showInputBox({ title: 'CodeViz: Analyze Complexity (3/3)', prompt: 'Time limit in seconds', value: last.tl || '1', validateInput: v => Number(v) > 0 ? undefined : 'Enter a positive number of seconds' });
+		const tlText = await vscode.window.showInputBox({ title: 'CP Iterator: Analyze Complexity (3/3)', prompt: 'Time limit in seconds', value: last.tl || '1', validateInput: v => Number(v) > 0 ? undefined : 'Enter a positive number of seconds' });
 		if (!tlText) {
 			return;
 		}
@@ -262,13 +262,13 @@ export class ComplexityAnalyzer implements vscode.Disposable {
 		const shape = SHAPES.find(s => s.id === pick.id);
 		const maxN = Math.min(parseBound(boundText) ?? 1000, shape ? shape.cap : 1e7);
 		const tl = Number(tlText);
-		await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'CodeViz: analyzing complexity', cancellable: true }, async (progress, token) => {
+		await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'CP Iterator: analyzing complexity', cancellable: true }, async (progress, token) => {
 			progress.report({ message: 'compiling with --coverage' });
 			const settings = readSettings();
 			const build = await compile(doc.uri.fsPath, settings, [...traceFlags(settings), '--coverage'], 'cx');
 			this.diagnostics.show(doc, build.output, build.cwd, !build.ok);
 			if (!build.ok) {
-				void vscode.window.showErrorMessage('CodeViz: the program does not compile; see the Problems panel.');
+				void vscode.window.showErrorMessage('CP Iterator: the program does not compile; see the Problems panel.');
 				return;
 			}
 			const results: Measure[] = [];
@@ -316,7 +316,7 @@ export class ComplexityAnalyzer implements vscode.Disposable {
 				}
 			}
 			if (results.length < 3) {
-				void vscode.window.showErrorMessage(`CodeViz: not enough runs to estimate the complexity. ${failure}`.trim());
+				void vscode.window.showErrorMessage(`CP Iterator: not enough runs to estimate the complexity. ${failure}`.trim());
 				return;
 			}
 			this.show(doc, results, maxN, tl, shape ? shape.label : command, failure);
@@ -377,7 +377,7 @@ export class ComplexityAnalyzer implements vscode.Disposable {
 			this.hotDoc = doc.uri.toString();
 		}
 		if (!this.panel) {
-			this.panel = vscode.window.createWebviewPanel('codeviz.complexity', 'Complexity', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: false });
+			this.panel = vscode.window.createWebviewPanel('cpiterator.complexity', 'Complexity', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: false });
 			this.panel.iconPath = vscode.Uri.joinPath(this.context.extensionUri, 'media', 'icon.png');
 			this.panel.onDidDispose(() => this.panel = undefined);
 		}
@@ -447,7 +447,7 @@ h2{font-size:13px;margin:18px 0 4px;font-weight:600}
 <h2>Your lines that run most</h2><table><thead><tr><th>Line</th><th>Code</th><th>Runs at n = ${human(runs[runs.length - 1].n)}</th><th>Share</th><th>Growth</th></tr></thead><tbody>${hotRows}</tbody></table>
 <h2>Runs</h2><table><thead><tr><th>n</th><th>Line executions</th><th>Wall time (-O0, with coverage)</th></tr></thead><tbody>${rows}</tbody></table>
 ${failure ? `<p class="warn">${esc(failure)}</p>` : ''}
-<p class="note">CodeViz compiled the program with --coverage, ran it on random inputs of growing size, and counted how often each line ran with gcov, including the standard-library templates your code instantiates (so the work inside std::sort counts too; the table above lists only your own lines). The fit compares those counts with common growth rates on a log scale; the time estimate assumes about 10⁸ simple line executions per second, so treat it as a rough guide. Wall times above are slow on purpose (no optimisation, coverage on) and are not what a judge would measure.</p>
+<p class="note">CP Iterator compiled the program with --coverage, ran it on random inputs of growing size, and counted how often each line ran with gcov, including the standard-library templates your code instantiates (so the work inside std::sort counts too; the table above lists only your own lines). The fit compares those counts with common growth rates on a log scale; the time estimate assumes about 10⁸ simple line executions per second, so treat it as a rough guide. Wall times above are slow on purpose (no optimisation, coverage on) and are not what a judge would measure.</p>
 </body></html>`;
 	}
 	dispose(): void {

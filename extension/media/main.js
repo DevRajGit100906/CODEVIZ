@@ -33,7 +33,7 @@
 		vscode.setState({ showAddr: state.showAddr, speed: state.speed, inputOpen: state.inputOpen });
 	}
 	function shell() {
-		$('app').innerHTML = '<header class="topbar"><div class="brand"><span class="logo">&lt;/&gt;</span><span class="title">CodeViz</span><span class="file" id="file"></span></div><div class="actions"><button id="run" class="btn primary" title="Compile and record (Ctrl+Enter in the input box)">&#9654; Visualize</button><button id="stop" class="btn" title="Stop recording">&#9632; Stop</button><button id="gear" class="btn icon" title="Settings">&#9881;</button></div></header>' +
+		$('app').innerHTML = '<header class="topbar"><div class="brand"><span class="logo">&lt;/&gt;</span><span class="title">CP Iterator</span><span class="file" id="file"></span></div><div class="actions"><button id="run" class="btn primary" title="Compile and record (Ctrl+Enter in the input box)">&#9654; Visualize</button><button id="stop" class="btn" title="Stop recording">&#9632; Stop</button><button id="gear" class="btn icon" title="Settings">&#9881;</button></div></header>' +
 			'<section class="card input-card" id="inputCard"><div class="card-head" id="inputHead"><span class="chev">&#9662;</span>Input<span class="hint">stdin, remembered for this file</span></div><textarea id="input" spellcheck="false" placeholder="Type the program\'s input here (leave empty if it reads nothing)"></textarea></section>' +
 			'<div id="status" class="status"></div><div id="banners"></div>' +
 			'<section class="card controls"><div class="ctl-row"><div class="btn-group"><button id="first" class="btn" title="First step (Home)">&#9198; First</button><button id="prev" class="btn" title="Previous step (&#8592;)">&#9664; Prev</button><button id="play" class="btn primary play" title="Play / pause (Space)">&#9654; Play</button><button id="next" class="btn" title="Next step (&#8594;)">Next &#9654;</button><button id="last" class="btn" title="Last step (End)">Last &#9197;</button></div><span class="stepinfo" id="stepinfo">Step 0 of 0</span></div>' +
@@ -111,7 +111,7 @@
 					if (!T.hdr) {
 						T.hdr = r;
 						if (r.v > 1) {
-							T.bad = 'This recording was made by a newer cvdb (format ' + r.v + '). Update the CodeViz extension.';
+							T.bad = 'This recording was made by a newer cvdb (format ' + r.v + '). Update the CP Iterator extension.';
 						}
 					}
 					break;
@@ -927,7 +927,7 @@
 				continue;
 			}
 			p.dot.className = 'dot loose';
-			p.box.title += '\npoints to memory CodeViz does not draw (library-owned, or the stack)';
+			p.box.title += '\npoints to memory CP Iterator does not draw (library-owned, or the stack)';
 		}
 		for (const r of ctx.refs) {
 			const hit = find(parseInt(r.addr, 16));
@@ -1077,13 +1077,13 @@
 			banner('crash', crashTitle(c.kind) + ' on line ' + last.line, c.msg + (c.addr ? ' (address ' + c.addr + ')' : '') + '. The state shown at the last step is the moment of the crash.', cur === T.steps.length - 1 ? [] : [['Jump to crash', () => go(T.steps.length - 1)]]);
 		}
 		if (T.end && T.end.why === 'limit') {
-			let text = 'The program was still running, so this is not a crash: CodeViz stopped recording.';
+			let text = 'The program was still running, so this is not a crash: CP Iterator stopped recording.';
 			if (last) {
 				const depth = framesOf(last).length;
 				if (depth > 100) {
 					text += ' The stack was still growing (' + fmtInt(depth) + ' frames deep): likely unbounded recursion.';
 				} else if (T.end.limit && T.end.limit.which === 'steps') {
-					text += ' A loop that never ends, or a long input, can cause this; the limit is the codeviz.maxSteps setting.';
+					text += ' A loop that never ends, or a long input, can cause this; the limit is the cpiterator.maxSteps setting.';
 				}
 			}
 			banner('limit', 'Recording stopped at the ' + limitText(T.end.limit), text, cur === T.steps.length - 1 ? [] : [['Go to last step', () => go(T.steps.length - 1)]]);
@@ -1367,7 +1367,7 @@
 				break;
 			case 'error':
 				phase = 'error';
-				message = { kind: 'error', title: m.title || 'CodeViz', text: m.text, pre: true };
+				message = { kind: 'error', title: m.title || 'CP Iterator', text: m.text, pre: true };
 				render();
 				break;
 			case 'start':

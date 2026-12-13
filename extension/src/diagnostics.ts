@@ -21,7 +21,7 @@ export function parseGcc(output: string, cwd: string): GccMessage[] {
 	return out;
 }
 export class CompileDiagnostics implements vscode.Disposable {
-	private readonly collection = vscode.languages.createDiagnosticCollection('codeviz');
+	private readonly collection = vscode.languages.createDiagnosticCollection('cpiterator');
 	show(doc: vscode.TextDocument, output: string, cwd: string, failed: boolean): number {
 		const own = path.resolve(doc.uri.fsPath);
 		const list: vscode.Diagnostic[] = [];

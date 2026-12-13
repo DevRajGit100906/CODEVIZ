@@ -1,4 +1,4 @@
-"""Reference tracer: runs a program under gdb and writes a CodeViz trace.
+"""Reference tracer: runs a program under gdb and writes a CP Iterator trace.
 
     gdb -batch -nx -x tools/gdb_trace.py --args ./prog
 
@@ -12,11 +12,11 @@ two (tools/validate_trace.py --against).
 
 Settings come from the environment, because gdb -x passes no arguments:
 
-    CODEVIZ_TRACE        file to write the trace to (default: stdout)
-    CODEVIZ_INPUT        file to give the program as stdin (default: none)
-    CODEVIZ_COMPILE      the compile command, recorded in the header
-    CODEVIZ_MAX_STEPS    the steps limit (default 5000)
-    CODEVIZ_MAX_SECONDS  the seconds limit (default 10; 0 turns it off)
+    CPI_TRACE        file to write the trace to (default: stdout)
+    CPI_INPUT        file to give the program as stdin (default: none)
+    CPI_COMPILE      the compile command, recorded in the header
+    CPI_MAX_STEPS    the steps limit (default 5000)
+    CPI_MAX_SECONDS  the seconds limit (default 10; 0 turns it off)
 """
 
 import codecs
@@ -42,13 +42,13 @@ VERSION = "0.1"
 
 
 def _seconds():
-    value = float(os.environ.get("CODEVIZ_MAX_SECONDS", "10"))
+    value = float(os.environ.get("CPI_MAX_SECONDS", "10"))
     return int(value) if value == int(value) else value
 
 
 # Key order matters: it is the order the header prints them in.
 LIMITS = {
-    "steps": int(os.environ.get("CODEVIZ_MAX_STEPS", "5000")),
+    "steps": int(os.environ.get("CPI_MAX_STEPS", "5000")),
     "seconds": _seconds(),
     "heapObjects": 200,
     "arrayElems": 100,
@@ -903,8 +903,8 @@ class Tracer:
 
         with open(self.src_full, "rb") as f:
             sha = hashlib.sha256(f.read()).hexdigest()
-        compile_cmd = os.environ.get("CODEVIZ_COMPILE") or "g++ %s %s -o %s" % (
-            os.environ.get("CODEVIZ_FLAGS", "-std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie "
+        compile_cmd = os.environ.get("CPI_COMPILE") or "g++ %s %s -o %s" % (
+            os.environ.get("CPI_FLAGS", "-std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie "
                            "-fsanitize=bounds -fsanitize-undefined-trap-on-error "
                            "-D_GLIBCXX_ASSERTIONS"),
             os.path.basename(self.src_full), os.path.basename(program))
@@ -1333,7 +1333,7 @@ class Tracer:
 
 
 def main():
-    path = os.environ.get("CODEVIZ_TRACE")
+    path = os.environ.get("CPI_TRACE")
     if path:
         out = open(path, "w", encoding="utf-8", newline="\n")
     else:
@@ -1347,7 +1347,7 @@ def main():
     tracer = Tracer(out)
     status = 0
     try:
-        tracer.start(gdb.current_progspace().filename, os.environ.get("CODEVIZ_INPUT") or None)
+        tracer.start(gdb.current_progspace().filename, os.environ.get("CPI_INPUT") or None)
         tracer.trace()
     except Exception:
         traceback.print_exc(file=sys.stderr)

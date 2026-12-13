@@ -1,6 +1,6 @@
 # Design decisions
 
-This file is the record of *why CodeViz behaves the way it does*. Every entry
+This file is the record of *why CP Iterator behaves the way it does*. Every entry
 is a question that came up while designing the tracer, the answer we settled
 on, and the reason. It exists so that:
 
@@ -432,7 +432,7 @@ impossible question asked of the debugger.
 
 ### 2.6 Steps are defined by gdb's stops; the source is never parsed
 
-**Decided:** whatever gdb stops on is a step. CodeViz does not parse C++ to
+**Decided:** whatever gdb stops on is a step. CP Iterator does not parse C++ to
 decide where steps are, and does not rewrite the user's source.
 
 Two alternatives were considered and rejected:
@@ -527,7 +527,7 @@ the panel, and makes the layout jump under the cursor.
 ## 3. Decisions taken in the second round
 
 These were the sixteen open questions. Where the choice was a matter of
-judgement, the tie-breaker was what the tools CodeViz is modelled on show
+judgement, the tie-breaker was what the tools CP Iterator is modelled on show
 their users.
 
 **CodeChef's C++ visualizer** documents a feature list, not behaviour: stack
@@ -562,7 +562,7 @@ is only useful if the output leading up to it is there.
 
 - **(b) rejected.** `std::ios::sync_with_stdio(false)` — near-universal in
   competitive C++ — gives `cout` its own buffer, which a `setvbuf` on stdout
-  does not touch. The shim fails for exactly the programs CodeViz is for.
+  does not touch. The shim fails for exactly the programs CP Iterator is for.
 - **(c) rejected for output.** It would show bytes a real run never prints.
 
 What is still lost is lost on a terminal too: a partial line printed just before
@@ -754,7 +754,7 @@ the source-file test (§1.20).
 - **`char` arrays** are strings: `k:"str"` with `r` (up to the first NUL),
   `len`, and `cap` (the array size). With no NUL anywhere, `r` is all `cap`
   bytes and the value carries `unterminated: true`. Python Tutor draws cells
-  with a `'\0'`; CodeViz departs from that because `char s[105];
+  with a `'\0'`; CP Iterator departs from that because `char s[105];
   scanf("%s", s)` is idiomatic in competitive code and 105 cells help nobody.
   An unterminated buffer is a real bug and is flagged.
 - **`char *`** stays a pointer (`k:"ptr"`), plus `s`, the string it points to
@@ -805,7 +805,7 @@ the visualizer.
 
 ### 3.16 Two limits are settings, four are fixed
 
-**Decided.** `codeviz.maxSteps` (`steps`) and `codeviz.maxSeconds`
+**Decided.** `cpiterator.maxSteps` (`steps`) and `cpiterator.maxSeconds`
 (`seconds`) are settings. `outputBytes`, `heapObjects`, `arrayElems` and
 `stepElems` are fixed. The README lists both settings and says the rest are
 fixed.
@@ -916,7 +916,7 @@ extra stops.
   instructions, so a one-line infinite loop or a printing loop on one line
   still ends with a `limit` step rather than hanging.
 - **The program's environment** loses `LINES`, `COLUMNS` (§1.17) and any
-  `CODEVIZ_*` variable.
+  `CPI_*` variable.
 - **Display decisions shared by both tracers:** compiler-generated locals
   (`__for_range` and friends), empty base classes (such as `std::pair`'s
   `__pair_base`) and vtable pointers are not shown; `std::array` is a `seq`.

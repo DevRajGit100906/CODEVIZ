@@ -18,8 +18,8 @@ input=()
 name="$(basename "$src" .cpp)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-if ! (cd "$(dirname "$src")" && "$CODEVIZ_CXX" $CODEVIZ_FLAGS "$(basename "$src")" -o "$work/$name") 2>"$work/compile.err"; then
+if ! (cd "$(dirname "$src")" && "$CPI_CXX" $CPI_FLAGS "$(basename "$src")" -o "$work/$name") 2>"$work/compile.err"; then
     cat "$work/compile.err" >&2
     exit 1
 fi
-"$cvdb" trace "$work/$name" "${input[@]}" --max-steps "${CODEVIZ_MAX_STEPS:-5000}" --max-seconds "${CODEVIZ_MAX_SECONDS:-10}" --compile "$CODEVIZ_CXX $CODEVIZ_FLAGS $(basename "$src") -o $name"
+"$cvdb" trace "$work/$name" "${input[@]}" --max-steps "${CPI_MAX_STEPS:-5000}" --max-seconds "${CPI_MAX_SECONDS:-10}" --compile "$CPI_CXX $CPI_FLAGS $(basename "$src") -o $name"

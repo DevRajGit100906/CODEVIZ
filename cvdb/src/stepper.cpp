@@ -99,7 +99,7 @@ bool Tracer::start(std::string &err) {
     std::string src = read_file(prog_.source, ok);
     std::string compile = opt_.compile;
     if (compile.empty()) {
-        const char *env = std::getenv("CODEVIZ_COMPILE");
+        const char *env = std::getenv("CPI_COMPILE");
         if (env && *env) compile = env;
     }
     if (compile.empty()) compile = std::string("g++ ") + DEFAULT_FLAGS + " " + basename_of(prog_.source) + " -o " + basename_of(opt_.program);

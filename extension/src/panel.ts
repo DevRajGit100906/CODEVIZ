@@ -44,14 +44,14 @@ export class VizPanel implements vscode.Disposable {
 	}
 	private constructor(private readonly s: Services) {
 		const media = vscode.Uri.joinPath(s.context.extensionUri, 'media');
-		this.panel = vscode.window.createWebviewPanel('codeviz', 'CodeViz', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
+		this.panel = vscode.window.createWebviewPanel('cpiterator', 'CP Iterator', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
 		this.panel.iconPath = vscode.Uri.joinPath(media, 'icon.png');
 		this.panel.webview.html = this.html(media);
 		this.panel.webview.onDidReceiveMessage((m: Incoming) => this.onMessage(m), undefined, this.disposables);
 		this.panel.onDidDispose(() => this.dispose(), undefined, this.disposables);
 		vscode.workspace.onDidChangeTextDocument(e => this.onEdit(e.document), undefined, this.disposables);
 		vscode.window.onDidChangeVisibleTextEditors(() => this.paint(false), undefined, this.disposables);
-		void vscode.commands.executeCommand('setContext', 'codeviz.active', true);
+		void vscode.commands.executeCommand('setContext', 'cpiterator.active', true);
 	}
 	get document(): vscode.TextDocument | undefined {
 		return this.doc;
@@ -68,11 +68,11 @@ export class VizPanel implements vscode.Disposable {
 		this.lines = undefined;
 		this.sha = '';
 		this.stale = false;
-		this.panel.title = `CodeViz · ${path.basename(doc.uri.fsPath)}`;
+		this.panel.title = `CP Iterator · ${path.basename(doc.uri.fsPath)}`;
 		this.post({ type: 'init', file: path.basename(doc.uri.fsPath), input: this.storedInput() });
 	}
 	private inputKey(): string {
-		return `codeviz.input:${this.doc?.uri.toString() ?? ''}`;
+		return `cpiterator.input:${this.doc?.uri.toString() ?? ''}`;
 	}
 	storedInput(): string {
 		return this.s.context.workspaceState.get<string>(this.inputKey(), '');
@@ -136,7 +136,7 @@ export class VizPanel implements vscode.Disposable {
 				void this.reveal(m.line ?? 1);
 				break;
 			case 'settings':
-				void vscode.commands.executeCommand('workbench.action.openSettings', 'codeviz');
+				void vscode.commands.executeCommand('workbench.action.openSettings', 'cpiterator');
 				break;
 		}
 	}
@@ -174,11 +174,11 @@ export class VizPanel implements vscode.Disposable {
 		const id = ++this.runId;
 		const file = path.basename(doc.uri.fsPath);
 		if (doc.isUntitled || doc.uri.scheme !== 'file' && doc.uri.scheme !== 'vscode-remote') {
-			this.post({ type: 'error', title: 'Save the file first', text: 'CodeViz compiles the file from disk. Save it as a .cpp file and try again.' });
+			this.post({ type: 'error', title: 'Save the file first', text: 'CP Iterator compiles the file from disk. Save it as a .cpp file and try again.' });
 			return;
 		}
 		if (doc.isDirty && !(await doc.save())) {
-			this.post({ type: 'error', title: 'The file could not be saved', text: 'CodeViz compiles the saved file.' });
+			this.post({ type: 'error', title: 'The file could not be saved', text: 'CP Iterator compiles the saved file.' });
 			return;
 		}
 		this.lines = undefined;
@@ -196,17 +196,17 @@ export class VizPanel implements vscode.Disposable {
 		}
 		const wrongPlatform = platformProblem();
 		if (wrongPlatform) {
-			this.post({ type: 'error', title: 'CodeViz cannot run here', text: wrongPlatform });
+			this.post({ type: 'error', title: 'CP Iterator cannot run here', text: wrongPlatform });
 			return;
 		}
 		const cvdb = findCvdb(this.s.context.extensionPath);
 		if (!cvdb) {
-			this.post({ type: 'error', title: 'cvdb was not found', text: 'Build it with:\n  cd cvdb && cmake -B build -DCVDB_STATIC=ON && cmake --build build\nor point the codeviz.cvdbPath setting at it.' });
+			this.post({ type: 'error', title: 'cvdb was not found', text: 'Build it with:\n  cd cvdb && cmake -B build -DCVDB_STATIC=ON && cmake --build build\nor point the cpiterator.cvdbPath setting at it.' });
 			return;
 		}
 		this.sha = sha256(doc.getText());
 		this.stale = false;
-		const cfg = vscode.workspace.getConfiguration('codeviz');
+		const cfg = vscode.workspace.getConfiguration('cpiterator');
 		this.post({ type: 'start', file, warnings: build.output.trim() });
 		const run = new TraceRun(cvdb, {
 			exe: build.exe,
@@ -235,14 +235,14 @@ export class VizPanel implements vscode.Disposable {
 		const nonce = crypto.randomBytes(16).toString('base64');
 		const css = w.asWebviewUri(vscode.Uri.joinPath(media, 'main.css'));
 		const js = w.asWebviewUri(vscode.Uri.joinPath(media, 'main.js'));
-		return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${w.cspSource} 'unsafe-inline'; img-src ${w.cspSource} data:; font-src ${w.cspSource}; script-src 'nonce-${nonce}';"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${css}"><title>CodeViz</title></head><body><div id="app"></div><script nonce="${nonce}" src="${js}"></script></body></html>`;
+		return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${w.cspSource} 'unsafe-inline'; img-src ${w.cspSource} data:; font-src ${w.cspSource}; script-src 'nonce-${nonce}';"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${css}"><title>CP Iterator</title></head><body><div id="app"></div><script nonce="${nonce}" src="${js}"></script></body></html>`;
 	}
 	dispose(): void {
 		VizPanel.current = undefined;
 		this.runId++;
 		this.stop();
 		this.s.marker.clear();
-		void vscode.commands.executeCommand('setContext', 'codeviz.active', false);
+		void vscode.commands.executeCommand('setContext', 'cpiterator.active', false);
 		while (this.disposables.length) {
 			this.disposables.pop()?.dispose();
 		}

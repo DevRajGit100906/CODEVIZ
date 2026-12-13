@@ -20,7 +20,7 @@ for tracer in $tracers; do
         input=()
         [ -f "$root/fixtures/$name.in" ] && input=("$root/fixtures/$name.in")
         got="$(mktemp)"
-        if CODEVIZ_MAX_SECONDS=0 "$here/${tracer}_trace.sh" "$src" "${input[@]}" >"$got" &&
+        if CPI_MAX_SECONDS=0 "$here/${tracer}_trace.sh" "$src" "${input[@]}" >"$got" &&
            "$here/validate_trace.py" "$got" --against "$want" >"$got.report"; then
             printf '  ok    %-5s %s\n' "$tracer" "$name"
             pass=$((pass + 1))

@@ -1,7 +1,7 @@
 {
-  "name": "codeviz",
-  "displayName": "CodeViz",
-  "description": "Visualize C++ programs step by step: call stack, heap with pointer arrows, STL containers, crashes and time complexity",
+  "name": "competitive-programming-iterator",
+  "displayName": "Competitive Programming Iterator",
+  "description": "Step through C++ programs line by line: call stack, heap with pointer arrows, STL containers, crashes and time complexity",
   "version": "0.1.0",
   "publisher": "REPLACE-WITH-YOUR-PUBLISHER-ID",
   "icon": "media/icon.png",
@@ -11,12 +11,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/DevRajGit100906/CODEVIZ.git"
+    "url": "https://github.com/DevRajGit100906/Competitive-Programming-Iterator.git"
   },
   "bugs": {
-    "url": "https://github.com/DevRajGit100906/CODEVIZ/issues"
+    "url": "https://github.com/DevRajGit100906/Competitive-Programming-Iterator/issues"
   },
-  "homepage": "https://github.com/DevRajGit100906/CODEVIZ#readme",
+  "homepage": "https://github.com/DevRajGit100906/Competitive-Programming-Iterator#readme",
   "engines": {
     "vscode": "^1.75.0"
   },
@@ -39,98 +39,98 @@
   "contributes": {
     "commands": [
       {
-        "command": "codeviz.visualize",
+        "command": "cpiterator.visualize",
         "title": "Visualize",
-        "category": "CodeViz",
+        "category": "CP Iterator",
         "icon": "$(play-circle)"
       },
       {
-        "command": "codeviz.analyzeComplexity",
+        "command": "cpiterator.analyzeComplexity",
         "title": "Analyze Complexity",
-        "category": "CodeViz",
+        "category": "CP Iterator",
         "icon": "$(graph-line)"
       },
       {
-        "command": "codeviz.nextStep",
+        "command": "cpiterator.nextStep",
         "title": "Next Step",
-        "category": "CodeViz"
+        "category": "CP Iterator"
       },
       {
-        "command": "codeviz.previousStep",
+        "command": "cpiterator.previousStep",
         "title": "Previous Step",
-        "category": "CodeViz"
+        "category": "CP Iterator"
       },
       {
-        "command": "codeviz.stop",
+        "command": "cpiterator.stop",
         "title": "Stop Recording",
-        "category": "CodeViz"
+        "category": "CP Iterator"
       }
     ],
     "menus": {
       "editor/title": [
         {
-          "command": "codeviz.visualize",
+          "command": "cpiterator.visualize",
           "when": "resourceLangId == cpp",
           "group": "navigation@1"
         },
         {
-          "command": "codeviz.analyzeComplexity",
+          "command": "cpiterator.analyzeComplexity",
           "when": "resourceLangId == cpp",
           "group": "navigation@2"
         }
       ],
       "commandPalette": [
         {
-          "command": "codeviz.visualize",
+          "command": "cpiterator.visualize",
           "when": "editorLangId == cpp"
         },
         {
-          "command": "codeviz.analyzeComplexity",
+          "command": "cpiterator.analyzeComplexity",
           "when": "editorLangId == cpp"
         },
         {
-          "command": "codeviz.nextStep",
-          "when": "codeviz.active"
+          "command": "cpiterator.nextStep",
+          "when": "cpiterator.active"
         },
         {
-          "command": "codeviz.previousStep",
-          "when": "codeviz.active"
+          "command": "cpiterator.previousStep",
+          "when": "cpiterator.active"
         },
         {
-          "command": "codeviz.stop",
-          "when": "codeviz.active"
+          "command": "cpiterator.stop",
+          "when": "cpiterator.active"
         }
       ]
     },
     "keybindings": [
       {
-        "command": "codeviz.visualize",
+        "command": "cpiterator.visualize",
         "key": "ctrl+alt+v",
         "mac": "cmd+alt+v",
         "when": "editorLangId == cpp"
       },
       {
-        "command": "codeviz.nextStep",
+        "command": "cpiterator.nextStep",
         "key": "ctrl+alt+right",
         "mac": "cmd+alt+right",
-        "when": "codeviz.active && editorLangId == cpp"
+        "when": "cpiterator.active && editorLangId == cpp"
       },
       {
-        "command": "codeviz.previousStep",
+        "command": "cpiterator.previousStep",
         "key": "ctrl+alt+left",
         "mac": "cmd+alt+left",
-        "when": "codeviz.active && editorLangId == cpp"
+        "when": "cpiterator.active && editorLangId == cpp"
       }
     ],
     "configuration": {
-      "title": "CodeViz",
+      "title": "Competitive Programming Iterator",
       "properties": {
-        "codeviz.compilerPath": {
+        "cpiterator.compilerPath": {
           "type": "string",
           "default": "g++",
           "description": "Compiler to use."
         },
-        "codeviz.cppStandard": {
+        "cpiterator.cppStandard": {
           "type": "string",
           "default": "c++17",
           "enum": [
@@ -143,24 +143,24 @@
           ],
           "description": "Value passed to -std=."
         },
-        "codeviz.extraFlags": {
+        "cpiterator.extraFlags": {
           "type": "string",
           "default": "",
           "description": "Extra compiler flags, for example -DLOCAL."
         },
-        "codeviz.maxSteps": {
+        "cpiterator.maxSteps": {
           "type": "number",
           "default": 5000,
           "minimum": 1,
           "description": "Recording stops after this many steps."
         },
-        "codeviz.maxSeconds": {
+        "cpiterator.maxSeconds": {
           "type": "number",
           "default": 10,
           "minimum": 0,
           "description": "Recording stops after this many seconds (0 turns the clock off)."
         },
-        "codeviz.cvdbPath": {
+        "cpiterator.cvdbPath": {
           "type": "string",
           "default": "",
           "description": "Path to the cvdb debugger. Empty: the copy bundled with the extension, then cvdb/build/cvdb in the workspace, then cvdb on PATH."
@@ -183,7 +183,9 @@
     "lint": "eslint src",
     "test": "vscode-test",
     "vsix": "vsce package --target linux-x64",
-    "publish:marketplace": "vsce publish --target linux-x64"
+    "publish:marketplace": "vsce publish --target linux-x64",
+    "namespace:openvsx": "ovsx create-namespace $npm_package_publisher",
+    "publish:openvsx": "npm run vsix && ovsx publish --packagePath competitive-programming-iterator-linux-x64-$npm_package_version.vsix"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
@@ -195,6 +197,7 @@
     "esbuild": "^0.28.1",
     "eslint": "^10.5.0",
     "npm-run-all": "^4.1.5",
+    "ovsx": "^1.5.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.61.1"
   },

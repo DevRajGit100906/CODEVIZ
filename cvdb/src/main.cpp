@@ -25,9 +25,9 @@ int main(int argc, char **argv) {
     }
     if (argc < 3 || std::strcmp(argv[1], "trace") != 0) return usage();
     cvdb::Options o;
-    if (const char *e = std::getenv("CODEVIZ_MAX_STEPS")) o.limits.steps = std::atoll(e);
-    if (const char *e = std::getenv("CODEVIZ_MAX_SECONDS")) o.limits.seconds = std::atof(e);
-    if (const char *e = std::getenv("CODEVIZ_INPUT")) o.input = e;
+    if (const char *e = std::getenv("CPI_MAX_STEPS")) o.limits.steps = std::atoll(e);
+    if (const char *e = std::getenv("CPI_MAX_SECONDS")) o.limits.seconds = std::atof(e);
+    if (const char *e = std::getenv("CPI_INPUT")) o.input = e;
     o.program = argv[2];
     for (int i = 3; i < argc; ++i) {
         std::string a = argv[i];

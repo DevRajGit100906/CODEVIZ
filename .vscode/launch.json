@@ -2,7 +2,7 @@
 	"version": "0.2.0",
 	"configurations": [
 		{
-			"name": "Run CodeViz",
+			"name": "Run CP Iterator",
 			"type": "extensionHost",
 			"request": "launch",
 			"args": [
@@ -15,7 +15,7 @@
 			"preLaunchTask": "build extension"
 		},
 		{
-			"name": "Run CodeViz (no rebuild)",
+			"name": "Run CP Iterator (no rebuild)",
 			"type": "extensionHost",
 			"request": "launch",
 			"args": [

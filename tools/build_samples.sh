@@ -11,22 +11,22 @@ source "$here/compile_flags.sh"
 pattern="${1:-}"
 built=0
 failed=0
-echo "using: ${CODEVIZ_CXX} ${CODEVIZ_FLAGS}"
+echo "using: ${CPI_CXX} ${CPI_FLAGS}"
 echo
 for src in "$root"/samples/*.cpp; do
     name="$(basename "$src" .cpp)"
     if [ -n "$pattern" ] && [[ "$name" != "$pattern"* ]]; then
         continue
     fi
-    if "$CODEVIZ_CXX" $CODEVIZ_FLAGS "$src" -o "$root/samples/$name" 2>"/tmp/codeviz_$name.err"; then
+    if "$CPI_CXX" $CPI_FLAGS "$src" -o "$root/samples/$name" 2>"/tmp/cpi_$name.err"; then
         printf '  ok    %s\n' "$name"
         built=$((built + 1))
     else
         printf '  FAIL  %s\n' "$name"
-        sed 's/^/        /' "/tmp/codeviz_$name.err"
+        sed 's/^/        /' "/tmp/cpi_$name.err"
         failed=$((failed + 1))
     fi
-    rm -f "/tmp/codeviz_$name.err"
+    rm -f "/tmp/cpi_$name.err"
 done
 echo
 echo "built $built, failed $failed"

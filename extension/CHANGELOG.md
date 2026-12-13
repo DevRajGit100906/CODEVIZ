@@ -1,6 +1,6 @@
 # Change Log
 
-All notable changes to the CodeViz extension are documented in this file.
+All notable changes to the CP Iterator extension are documented in this file.
 
 ## [0.1.0]
 

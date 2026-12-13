@@ -1,4 +1,4 @@
-{"t":"hdr","v":1,"tool":"hand-written fixture","source":"/home/u/CODEVIZ/fixtures/tiny.cpp","sha256":"e85e7621d3e72083d4973d3e7f509f1b8df4c590c6126d65c72a9ec93b86dc82","compile":"g++ -std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie -fsanitize=bounds -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS tiny.cpp -o tiny","limits":{"steps":5000,"seconds":10,"heapObjects":200,"arrayElems":100,"stepElems":10000,"outputBytes":65536}}
+{"t":"hdr","v":1,"tool":"hand-written fixture","source":"/home/u/Competitive-Programming-Iterator/fixtures/tiny.cpp","sha256":"e85e7621d3e72083d4973d3e7f509f1b8df4c590c6126d65c72a9ec93b86dc82","compile":"g++ -std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie -fsanitize=bounds -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS tiny.cpp -o tiny","limits":{"steps":5000,"seconds":10,"heapObjects":200,"arrayElems":100,"stepElems":10000,"outputBytes":65536}}
 {"t":"fn","id":0,"name":"main","file":"tiny.cpp","params":[]}
 {"t":"frm","id":0,"fn":0,"line":5,"loc":[]}
 {"t":"stk","id":0,"f":[0]}

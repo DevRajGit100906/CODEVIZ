@@ -1,6 +1,6 @@
-# CodeViz trace format
+# CP Iterator trace format
 
-The trace is the contract between **cvdb** (which writes it) and the **CodeViz
+The trace is the contract between **cvdb** (which writes it) and the **CP Iterator
 extension** (which reads it). `tools/gdb_trace.py` emits the same format so the
 two tracers can be diffed in the golden tests.
 

@@ -1,8 +1,8 @@
-# CodeViz
+# Competitive Programming Iterator
 
-Visualize your C++ programs step by step inside VS Code: call stack, variables, heap objects with pointer arrows, STL containers, crashes and an estimate of time complexity. It is in the style of CodeChef's code visualizer and runs on **cvdb**, a small debugger written from scratch for this project.
+Step through your C++ programs inside VS Code: call stack, variables, heap objects with pointer arrows, STL containers, crashes and an estimate of time complexity. It is in the style of CodeChef's code visualizer and runs on **cvdb**, a small debugger written from scratch for this project. Shortened to **CP Iterator** in the interface and below.
 
-![CodeViz stepping through a binary search tree](docs/images/heap-tree.jpg)
+![CP Iterator stepping through a binary search tree](docs/images/heap-tree.jpg)
 
 ## Requirements
 
@@ -21,9 +21,9 @@ cd cvdb && cmake -B build -DCVDB_STATIC=ON && cmake --build build
 cd ../extension && npm install && npm run vsix
 ```
 
-That writes `codeviz-linux-x64-<version>.vsix`. In VS Code run **Extensions: Install from VSIX…** and pick it. Packaging copies `cvdb/build/cvdb` into the extension (`npm run copy-cvdb` does only that step) and refuses a dynamically linked binary, which would not start on an older distribution than the one it was built on.
+That writes `competitive-programming-iterator-linux-x64-<version>.vsix`. In VS Code run **Extensions: Install from VSIX…** and pick it. Packaging copies `cvdb/build/cvdb` into the extension (`npm run copy-cvdb` does only that step) and refuses a dynamically linked binary, which would not start on an older distribution than the one it was built on.
 
-To try it without packaging, open **this repository** in VS Code and press **F5** ("Run CodeViz"). That builds the extension and opens a second VS Code window with CodeViz loaded and `samples/` open; use **Ctrl+O** there to open any other `.cpp`. Build cvdb first, or F5 will start without a debugger to record with.
+To try it without packaging, open **this repository** in VS Code and press **F5** ("Run CP Iterator"). That builds the extension and opens a second VS Code window with CP Iterator loaded and `samples/` open; use **Ctrl+O** there to open any other `.cpp`. Build cvdb first, or F5 will start without a debugger to record with.
 
 Opening `extension/` on its own also works and has its own F5 configuration, but then the "Run Extension" window has no folder open.
 
@@ -50,14 +50,14 @@ npm run publish:marketplace
 
 `publish:marketplace` runs `vsce publish --target linux-x64`. The target matters: it tells the Marketplace this build only works on x86-64 Linux, so VS Code offers it to Linux and WSL users and does not install it where it cannot run. Publishing a second platform means building cvdb on that platform and publishing another target from it.
 
-For VSCodium and other non-Microsoft builds, the equivalent registry is [Open VSX](https://open-vsx.org): `npx ovsx publish codeviz-linux-x64-<version>.vsix -p <token>`.
+For VSCodium and other non-Microsoft builds, the equivalent registry is [Open VSX](https://open-vsx.org): `npx ovsx publish competitive-programming-iterator-linux-x64-<version>.vsix -p <token>`.
 
 ## Usage
 
 1. Open a `.cpp` file. It must be a single file, like an online judge solution.
-2. Click the **Visualize** button (▶) in the editor title bar, press **Ctrl+Alt+V**, or run **CodeViz: Visualize** from the Command Palette. The CodeViz panel opens beside the editor.
+2. Click the **Visualize** button (▶) in the editor title bar, press **Ctrl+Alt+V**, or run **CP Iterator: Visualize** from the Command Palette. The CP Iterator panel opens beside the editor.
 3. If your program reads input, type it in the **Input** box of the panel and press **Visualize** again (or **Ctrl+Enter** in the box). The input is remembered per file.
-4. CodeViz saves the file, compiles it with `g++ -std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie -fsanitize=bounds -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS` (the last three turn an out-of-bounds index into a crash on its own line), runs it under cvdb and records every step. Compile errors show as red squiggles in the editor and in the panel.
+4. CP Iterator saves the file, compiles it with `g++ -std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie -fsanitize=bounds -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS` (the last three turn an out-of-bounds index into a crash on its own line), runs it under cvdb and records every step. Compile errors show as red squiggles in the editor and in the panel.
 5. Step through the run:
    - **First / Prev / Next / Last**, or **← / → / Home / End** in the panel: move between steps
    - **Ctrl+Alt+← / →** in the editor: the same, without leaving the code
@@ -86,20 +86,20 @@ Tick **addresses** to show memory addresses next to variables and objects.
 
 ### Complexity analyzer
 
-Run **CodeViz: Analyze Complexity** (the graph button in the editor title bar). Pick an input shape ("n, then n integers", one test case, a string, an n × n grid, a graph, n queries…) or give a generator command such as `python3 gen.py {n}`, then enter your constraint (`n ≤ 2·10^5`, `2e5` and `200000` all work) and the time limit.
+Run **CP Iterator: Analyze Complexity** (the graph button in the editor title bar). Pick an input shape ("n, then n integers", one test case, a string, an n × n grid, a graph, n queries…) or give a generator command such as `python3 gen.py {n}`, then enter your constraint (`n ≤ 2·10^5`, `2e5` and `200000` all work) and the time limit.
 
-CodeViz compiles the program with `--coverage`, runs it on random inputs of growing size, counts with `gcov` how often every line runs (including the standard-library templates your code uses, so the work inside `std::sort` counts), and fits the counts to O(1), O(log n), O(√n), O(n), O(n log n), O(n²), O(n² log n), O(n³) and O(2ⁿ). The result opens beside the code: the best fit, a log-log chart, your lines that run most and how each grows, and whether the program is likely to fit the time limit at the largest n. The hottest lines are also annotated in the editor.
+CP Iterator compiles the program with `--coverage`, runs it on random inputs of growing size, counts with `gcov` how often every line runs (including the standard-library templates your code uses, so the work inside `std::sort` counts), and fits the counts to O(1), O(log n), O(√n), O(n), O(n log n), O(n²), O(n² log n), O(n³) and O(2ⁿ). The result opens beside the code: the best fit, a log-log chart, your lines that run most and how each grows, and whether the program is likely to fit the time limit at the largest n. The hottest lines are also annotated in the editor.
 
 ## Settings
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `codeviz.compilerPath` | `g++` | Compiler to use |
-| `codeviz.cppStandard` | `c++17` | Value passed to `-std=` |
-| `codeviz.extraFlags` | (empty) | Extra compiler flags |
-| `codeviz.maxSteps` | `5000` | Recording stops after this many steps |
-| `codeviz.maxSeconds` | `10` | Recording stops after this many seconds |
-| `codeviz.cvdbPath` | (empty) | Path to cvdb. Empty: the copy bundled with the extension, then `cvdb/build/cvdb` in the workspace, then `cvdb` on `PATH` |
+| `cpiterator.compilerPath` | `g++` | Compiler to use |
+| `cpiterator.cppStandard` | `c++17` | Value passed to `-std=` |
+| `cpiterator.extraFlags` | (empty) | Extra compiler flags |
+| `cpiterator.maxSteps` | `5000` | Recording stops after this many steps |
+| `cpiterator.maxSeconds` | `10` | Recording stops after this many seconds |
+| `cpiterator.cvdbPath` | (empty) | Path to cvdb. Empty: the copy bundled with the extension, then `cvdb/build/cvdb` in the workspace, then `cvdb` on `PATH` |
 
 The other limits are fixed: 64 KiB of output, 200 heap objects drawn, 100 elements shown per container and 10,000 per step. They keep the panel readable rather than bound how long you wait, so they are not settings.
 

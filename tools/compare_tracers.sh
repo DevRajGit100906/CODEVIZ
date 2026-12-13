@@ -15,8 +15,8 @@ for src in "$root"/samples/*.cpp; do
     fi
     input=()
     [ -f "$root/samples/$name.in" ] && input=("$root/samples/$name.in")
-    CODEVIZ_MAX_SECONDS=0 CVDB="$cvdb" "$here/cvdb_trace.sh" "$src" "${input[@]}" >"$work/$name.cvdb" 2>"$work/$name.err"
-    CODEVIZ_MAX_SECONDS=0 "$here/gdb_trace.sh" "$src" "${input[@]}" >"$work/$name.gdb" 2>>"$work/$name.err"
+    CPI_MAX_SECONDS=0 CVDB="$cvdb" "$here/cvdb_trace.sh" "$src" "${input[@]}" >"$work/$name.cvdb" 2>"$work/$name.err"
+    CPI_MAX_SECONDS=0 "$here/gdb_trace.sh" "$src" "${input[@]}" >"$work/$name.gdb" 2>>"$work/$name.err"
     if python3 "$here/validate_trace.py" "$work/$name.cvdb" --against "$work/$name.gdb" >"$work/$name.report" 2>&1; then
         printf '  same    %s\n' "$name"
         same=$((same + 1))

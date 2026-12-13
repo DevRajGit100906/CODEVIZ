@@ -18,7 +18,7 @@ export interface BuildResult {
 	output: string;
 }
 export function readSettings(): BuildSettings {
-	const c = vscode.workspace.getConfiguration('codeviz');
+	const c = vscode.workspace.getConfiguration('cpiterator');
 	return {
 		compiler: (c.get<string>('compilerPath', 'g++') || 'g++').trim(),
 		standard: (c.get<string>('cppStandard', 'c++17') || 'c++17').trim(),
@@ -61,7 +61,7 @@ export function traceFlags(s: BuildSettings): string[] {
 }
 export function workDir(source: string, kind: string): string {
 	const hash = crypto.createHash('sha1').update(source).digest('hex').slice(0, 12);
-	const dir = path.join(os.tmpdir(), `codeviz-${kind}-${hash}`);
+	const dir = path.join(os.tmpdir(), `cpiterator-${kind}-${hash}`);
 	fs.mkdirSync(dir, { recursive: true });
 	return dir;
 }
@@ -90,7 +90,7 @@ export function compile(source: string, s: BuildSettings, flags: string[], kind:
 		}
 		child.stdout?.on('data', d => output += d.toString());
 		child.stderr?.on('data', d => output += d.toString());
-		child.on('error', e => resolve({ ok: false, exe, dir, cwd, command, output: `cannot run ${s.compiler}: ${e.message}. Set codeviz.compilerPath, or install g++ (sudo apt install g++).` }));
+		child.on('error', e => resolve({ ok: false, exe, dir, cwd, command, output: `cannot run ${s.compiler}: ${e.message}. Set cpiterator.compilerPath, or install g++ (sudo apt install g++).` }));
 		child.on('close', code => resolve({ ok: code === 0 && fs.existsSync(exe), exe, dir, cwd, command, output }));
 	});
 }

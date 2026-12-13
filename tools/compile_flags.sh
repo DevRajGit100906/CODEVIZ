@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The one compile command CodeViz uses, and the only place it is written.
+# The one compile command CP Iterator uses, and the only place it is written.
 # Everything that builds a program for cvdb to trace must use these
 # flags: the golden tests, the sample build, and the extension. If two
 # places disagree, cvdb reads addresses and variable locations that do
@@ -30,14 +30,14 @@
 #                              docs/decisions.md 1.16 and 3.4.
 # Usage:
 #   source tools/compile_flags.sh
-#   "$CODEVIZ_CXX" $CODEVIZ_FLAGS prog.cpp -o prog
+#   "$CPI_CXX" $CPI_FLAGS prog.cpp -o prog
 #   tools/compile_flags.sh --print     show the command
 #   tools/compile_flags.sh --flags     show just the flags
-CODEVIZ_CXX="${CODEVIZ_CXX:-g++}"
-CODEVIZ_STD="${CODEVIZ_STD:-c++17}"
-CODEVIZ_FLAGS="-std=${CODEVIZ_STD} -g -O0 -fno-omit-frame-pointer -no-pie -fsanitize=bounds -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS"
-export CODEVIZ_CXX CODEVIZ_STD CODEVIZ_FLAGS
+CPI_CXX="${CPI_CXX:-g++}"
+CPI_STD="${CPI_STD:-c++17}"
+CPI_FLAGS="-std=${CPI_STD} -g -O0 -fno-omit-frame-pointer -no-pie -fsanitize=bounds -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS"
+export CPI_CXX CPI_STD CPI_FLAGS
 case "${1:-}" in
-    --print) echo "${CODEVIZ_CXX} ${CODEVIZ_FLAGS} main.cpp -o main" ;;
-    --flags) echo "${CODEVIZ_FLAGS}" ;;
+    --print) echo "${CPI_CXX} ${CPI_FLAGS} main.cpp -o main" ;;
+    --flags) echo "${CPI_FLAGS}" ;;
 esac

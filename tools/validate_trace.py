@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a CodeViz trace, and optionally compare it with another.
+"""Check a CP Iterator trace, and optionally compare it with another.
 
     tools/validate_trace.py TRACE [--source SRC]
     tools/validate_trace.py TRACE --against EXPECTED

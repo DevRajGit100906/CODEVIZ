@@ -17,7 +17,7 @@ async function cppDocument(uri?: vscode.Uri): Promise<vscode.TextDocument | unde
 	if (visible) {
 		return visible.document;
 	}
-	void vscode.window.showWarningMessage('CodeViz: open a C++ (.cpp) file first.');
+	void vscode.window.showWarningMessage('CP Iterator: open a C++ (.cpp) file first.');
 	return undefined;
 }
 export function activate(context: vscode.ExtensionContext): void {
@@ -30,21 +30,21 @@ export function activate(context: vscode.ExtensionContext): void {
 		diagnostics,
 		marker,
 		analyzer,
-		vscode.commands.registerCommand('codeviz.visualize', async (uri?: vscode.Uri) => {
+		vscode.commands.registerCommand('cpiterator.visualize', async (uri?: vscode.Uri) => {
 			const doc = await cppDocument(uri);
 			if (doc) {
 				VizPanel.show(services, doc, true);
 			}
 		}),
-		vscode.commands.registerCommand('codeviz.analyzeComplexity', async (uri?: vscode.Uri) => {
+		vscode.commands.registerCommand('cpiterator.analyzeComplexity', async (uri?: vscode.Uri) => {
 			const doc = await cppDocument(uri);
 			if (doc) {
 				await analyzer.run(doc);
 			}
 		}),
-		vscode.commands.registerCommand('codeviz.nextStep', () => VizPanel.current?.key('next')),
-		vscode.commands.registerCommand('codeviz.previousStep', () => VizPanel.current?.key('prev')),
-		vscode.commands.registerCommand('codeviz.stop', () => VizPanel.current?.stop()),
+		vscode.commands.registerCommand('cpiterator.nextStep', () => VizPanel.current?.key('next')),
+		vscode.commands.registerCommand('cpiterator.previousStep', () => VizPanel.current?.key('prev')),
+		vscode.commands.registerCommand('cpiterator.stop', () => VizPanel.current?.stop()),
 		{ dispose: () => VizPanel.current?.dispose() }
 	);
 }

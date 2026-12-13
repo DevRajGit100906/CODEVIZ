@@ -39,15 +39,15 @@ function executable(p: string): boolean {
 }
 export function platformProblem(): string | undefined {
 	if (process.platform !== 'linux') {
-		return `CodeViz records programs with ptrace, so it only runs on Linux. This window's extension host is ${process.platform}.\n\nOn Windows, install the WSL extension, run "WSL: Connect to WSL", and open your file there; CodeViz then runs inside WSL.`;
+		return `CP Iterator records programs with ptrace, so it only runs on Linux. This window's extension host is ${process.platform}.\n\nOn Windows, install the WSL extension, run "WSL: Connect to WSL", and open your file there; CP Iterator then runs inside WSL.`;
 	}
 	if (process.arch !== 'x64') {
-		return `CodeViz only supports x86-64 Linux; this machine is ${process.arch}. You can build cvdb from source for this architecture and point codeviz.cvdbPath at it.`;
+		return `CP Iterator only supports x86-64 Linux; this machine is ${process.arch}. You can build cvdb from source for this architecture and point cpiterator.cvdbPath at it.`;
 	}
 	return undefined;
 }
 export function findCvdb(extensionPath: string): string | undefined {
-	const configured = (vscode.workspace.getConfiguration('codeviz').get<string>('cvdbPath', '') || '').trim();
+	const configured = (vscode.workspace.getConfiguration('cpiterator').get<string>('cvdbPath', '') || '').trim();
 	if (configured) {
 		return executable(configured) ? configured : undefined;
 	}
