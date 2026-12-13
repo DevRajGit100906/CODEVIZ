@@ -11,7 +11,6 @@ build/
 cvdb/cvdb
 cvdb/libcvheap.so
 # --- extension: the VS Code extension -----------------------------
-.vscode/
 extension/node_modules/
 extension/out/
 extension/dist/
@@ -34,16 +33,25 @@ samples/[0-9][0-9]_*
 # --- traces and scratch output ------------------------------------
 # Recorded runs are regenerated on demand; never commit them.
 *.trace.json
+*.trace.jsonl
 trace.json
 tools/golden/*.actual.json
+# ...except the hand-written fixtures, which are checked in on purpose:
+# the visualizer is developed against them before cvdb can record anything.
+!fixtures/*.trace.json
+!fixtures/*.trace.jsonl
 # --- editor and OS ------------------------------------------------
-# .vscode/settings.json is shared on purpose: it points CMake at cvdb/.
-# These are per-machine, so they stay out.
-.vscode/*
-!.vscode/settings.json
-!.vscode/launch.json
-!.vscode/tasks.json
-!.vscode/extensions.json
+# Ignore the CONTENTS of any .vscode directory, at any depth -- not the
+# directory itself. Git never looks inside an excluded directory, so a
+# trailing-slash rule here would make the negations below unreachable.
+**/.vscode/*
+# These four are project config, not per-machine state, and are shared on
+# purpose: settings.json points CMake at cvdb/, and launch.json is the F5
+# "Run Extension" config for extension/.
+!**/.vscode/settings.json
+!**/.vscode/launch.json
+!**/.vscode/tasks.json
+!**/.vscode/extensions.json
 .cache/
 compile_commands.json
 *.swp

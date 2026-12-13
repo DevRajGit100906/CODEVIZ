@@ -16,6 +16,18 @@
 #   -no-pie                    fixed load address, so DWARF addresses
 #                              equal run-time addresses (drop this once
 #                              cvdb learns to add the load base)
+#   -fsanitize=bounds          check every index into an array whose size
+#   -fsanitize-undefined-trap-on-error
+#                              is in its type; a bad index executes ud2,
+#                              so the program stops with SIGILL on the
+#                              offending line. No runtime library, no
+#                              change to memory layout.
+#   -D_GLIBCXX_ASSERTIONS      std::vector::operator[] and friends check
+#                              their index and abort on a bad one.
+#                              These three are how an off-by-one that
+#                              would otherwise corrupt memory silently
+#                              becomes a crash on its own line; see
+#                              docs/decisions.md 1.16 and 3.4.
 # Usage:
 #   source tools/compile_flags.sh
 #   "$CODEVIZ_CXX" $CODEVIZ_FLAGS prog.cpp -o prog
@@ -23,7 +35,7 @@
 #   tools/compile_flags.sh --flags     show just the flags
 CODEVIZ_CXX="${CODEVIZ_CXX:-g++}"
 CODEVIZ_STD="${CODEVIZ_STD:-c++17}"
-CODEVIZ_FLAGS="-std=${CODEVIZ_STD} -g -O0 -fno-omit-frame-pointer -no-pie"
+CODEVIZ_FLAGS="-std=${CODEVIZ_STD} -g -O0 -fno-omit-frame-pointer -no-pie -fsanitize=bounds -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS"
 export CODEVIZ_CXX CODEVIZ_STD CODEVIZ_FLAGS
 case "${1:-}" in
     --print) echo "${CODEVIZ_CXX} ${CODEVIZ_FLAGS} main.cpp -o main" ;;

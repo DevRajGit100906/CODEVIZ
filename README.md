@@ -30,7 +30,7 @@ Then in VS Code run **Extensions: Install from VSIX…** and pick the `.vsix` fi
 1. Open a `.cpp` file. It must be a single file, like an online judge solution.
 2. Click the **Visualize** button in the editor title bar, or run **CodeViz: Visualize** from the Command Palette.
 3. If your program reads input, type it in the **Input** box of the CodeViz panel. It is remembered per file.
-4. CodeViz compiles your code with `g++ -std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie`, runs it under cvdb and records every step. Compile errors show as red squiggles in the editor.
+4. CodeViz compiles your code with `g++ -std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie -fsanitize=bounds -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS` (the last three turn an out-of-bounds index into a crash on its own line), runs it under cvdb and records every step. Compile errors show as red squiggles in the editor.
 5. Step through the run:
    - **← / →** or the buttons: one step back or forward
    - **Slider**: jump to any step
@@ -40,7 +40,7 @@ Then in VS Code run **Extensions: Install from VSIX…** and pick the `.vsix` fi
 ### What the panel shows
 
 | Part | What you see |
-|---|---|
+| --- | --- |
 | Stack | One box per function call with its local variables; the newest call is highlighted |
 | Heap | Objects made with `new`/`malloc`, with arrows from pointers; null as ∅, dangling pointers in red |
 | Arrays | Indexed cells; 2-D arrays as grids |
@@ -56,11 +56,14 @@ Run **CodeViz: Analyze Complexity**. Choose an input shape (for example "n, then
 ## Settings
 
 | Setting | Default | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `codeviz.compilerPath` | `g++` | Compiler to use |
 | `codeviz.cppStandard` | `c++17` | Value passed to `-std=` |
 | `codeviz.extraFlags` | (empty) | Extra compiler flags |
 | `codeviz.maxSteps` | `5000` | Recording stops after this many steps |
+| `codeviz.maxSeconds` | `10` | Recording stops after this many seconds |
+
+The other limits are fixed: 64 KiB of output, 200 heap objects drawn, 100 elements shown per container and 10,000 per step. They keep the panel readable rather than bound how long you wait, so they are not settings.
 
 ## Limits
 
@@ -71,23 +74,24 @@ Run **CodeViz: Analyze Complexity**. Choose an input shape (for example "n, then
 
 ## Project layout
 
-```
+```bash
 cvdb/        the debugger (C++): process control, ELF/DWARF, stepping, variables, heap, STL, crashes, trace output
   include/cvdb/   headers
   src/            sources (main.cpp is the cvdb command line)
-  shim/           libcvheap.so, preloaded to track allocations
   tests/          unit tests
 extension/   the VS Code extension (TypeScript) and its webview (media/)
 tools/       compile_flags.sh (the one compile command), build_samples.sh,
              gdb_trace.py (reference tracer) and the golden test script
 samples/     test programs
+fixtures/    traces written by hand (not recorded), each beside its program:
+             tiny (one frame, array, heap pointer), call_crash (two frames, null deref)
 docs/        trace-format.md, the JSON format cvdb writes
 ```
 
 ## Using cvdb on its own
 
 ```bash
-g++ -std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie main.cpp -o main
+g++ -std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie -fsanitize=bounds -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS main.cpp -o main
 cvdb trace ./main --input in.txt --max-steps 5000 > trace.json
 ```
 
