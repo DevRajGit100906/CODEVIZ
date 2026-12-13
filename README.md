@@ -2,6 +2,8 @@
 
 Visualize your C++ programs step by step inside VS Code: call stack, variables, heap objects with pointer arrows, STL containers, crashes and an estimate of time complexity. It is in the style of CodeChef's code visualizer and runs on **cvdb**, a small debugger written from scratch for this project.
 
+![CodeViz stepping through a binary search tree](docs/images/heap-tree.jpg)
+
 ## Requirements
 
 - Windows with **WSL2** (Ubuntu), or Linux. cvdb uses `ptrace`, so it only runs on Linux.
@@ -13,17 +15,42 @@ Visualize your C++ programs step by step inside VS Code: call stack, variables, 
 From source:
 
 ```bash
-# build the debugger
-cd cvdb && cmake -B build && cmake --build build
+# build the debugger, linked statically so it runs on any x86-64 Linux
+cd cvdb && cmake -B build -DCVDB_STATIC=ON && cmake --build build
 # build the extension, bundle cvdb into it, and package it
-cd ../extension && npm install && npx @vscode/vsce package
+cd ../extension && npm install && npm run vsix
 ```
 
-Then in VS Code run **Extensions: Install from VSIX…** and pick the `.vsix` file. Packaging copies `cvdb/build/cvdb` into the extension (`npm run copy-cvdb` does only that step).
+That writes `codeviz-linux-x64-<version>.vsix`. In VS Code run **Extensions: Install from VSIX…** and pick it. Packaging copies `cvdb/build/cvdb` into the extension (`npm run copy-cvdb` does only that step) and refuses a dynamically linked binary, which would not start on an older distribution than the one it was built on.
 
 To try it without packaging, open **this repository** in VS Code and press **F5** ("Run CodeViz"). That builds the extension and opens a second VS Code window with CodeViz loaded and `samples/` open; use **Ctrl+O** there to open any other `.cpp`. Build cvdb first, or F5 will start without a debugger to record with.
 
 Opening `extension/` on its own also works and has its own F5 configuration, but then the "Run Extension" window has no folder open.
+
+## Giving it to other people
+
+The `.vsix` from `npm run vsix` is self-contained: it carries a statically linked cvdb, so the only thing the other machine needs is `g++`. Send them the file and have them run **Extensions: Install from VSIX…**. On Windows they must install it **inside WSL** (connect to WSL first, then install), because cvdb is a Linux program.
+
+### Publishing to the VS Code Marketplace
+
+Once, to get an account:
+
+1. Sign in at <https://dev.azure.com> and create an organization.
+2. Create a Personal Access Token: user menu → **Personal access tokens** → **New Token**, with **Organization: All accessible organizations** and the scope **Marketplace → Manage**. Copy it; it is shown only once.
+3. Create a publisher at <https://marketplace.visualstudio.com/manage>, and put its ID in `extension/package.json` as `publisher`.
+
+Then, for each release:
+
+```bash
+cd cvdb && cmake -B build -DCVDB_STATIC=ON && cmake --build build
+cd ../extension && npx vsce login <your-publisher-id>
+npm version patch            # bump the version; the Marketplace rejects a repeat
+npm run publish:marketplace
+```
+
+`publish:marketplace` runs `vsce publish --target linux-x64`. The target matters: it tells the Marketplace this build only works on x86-64 Linux, so VS Code offers it to Linux and WSL users and does not install it where it cannot run. Publishing a second platform means building cvdb on that platform and publishing another target from it.
+
+For VSCodium and other non-Microsoft builds, the equivalent registry is [Open VSX](https://open-vsx.org): `npx ovsx publish codeviz-linux-x64-<version>.vsix -p <token>`.
 
 ## Usage
 

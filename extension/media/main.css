@@ -4,7 +4,7 @@
 	--cv-green: #22a861;
 	--cv-red: #e5484d;
 	--cv-amber: #d4a017;
-	--cv-brown: #5b4638;
+	--cv-brown: #1d2638;
 	--cv-changed: rgba(250, 204, 21, 0.42);
 	--cv-added: rgba(34, 168, 97, 0.18);
 	--cv-border: var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
@@ -57,7 +57,7 @@ button {
 	width: 26px;
 	height: 26px;
 	border-radius: 7px;
-	background: linear-gradient(135deg, var(--cv-brown), #8a6a52);
+	background: linear-gradient(135deg, var(--cv-brown), #2f4466);
 	color: #fff;
 	font: 700 11px var(--cv-mono);
 }

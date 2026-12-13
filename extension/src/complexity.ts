@@ -378,7 +378,7 @@ export class ComplexityAnalyzer implements vscode.Disposable {
 		}
 		if (!this.panel) {
 			this.panel = vscode.window.createWebviewPanel('codeviz.complexity', 'Complexity', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: false });
-			this.panel.iconPath = vscode.Uri.joinPath(this.context.extensionUri, 'media', 'icon.svg');
+			this.panel.iconPath = vscode.Uri.joinPath(this.context.extensionUri, 'media', 'icon.png');
 			this.panel.onDidDispose(() => this.panel = undefined);
 		}
 		this.panel.title = `Complexity · ${path.basename(doc.uri.fsPath)}`;

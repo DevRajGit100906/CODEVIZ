@@ -18,11 +18,33 @@ export interface TraceResult {
 }
 function executable(p: string): boolean {
 	try {
-		fs.accessSync(p, fs.constants.X_OK);
-		return fs.statSync(p).isFile();
+		if (!fs.statSync(p).isFile()) {
+			return false;
+		}
 	} catch {
 		return false;
 	}
+	try {
+		fs.accessSync(p, fs.constants.X_OK);
+		return true;
+	} catch {
+		try {
+			fs.chmodSync(p, 0o755);
+			fs.accessSync(p, fs.constants.X_OK);
+			return true;
+		} catch {
+			return false;
+		}
+	}
+}
+export function platformProblem(): string | undefined {
+	if (process.platform !== 'linux') {
+		return `CodeViz records programs with ptrace, so it only runs on Linux. This window's extension host is ${process.platform}.\n\nOn Windows, install the WSL extension, run "WSL: Connect to WSL", and open your file there; CodeViz then runs inside WSL.`;
+	}
+	if (process.arch !== 'x64') {
+		return `CodeViz only supports x86-64 Linux; this machine is ${process.arch}. You can build cvdb from source for this architecture and point codeviz.cvdbPath at it.`;
+	}
+	return undefined;
 }
 export function findCvdb(extensionPath: string): string | undefined {
 	const configured = (vscode.workspace.getConfiguration('codeviz').get<string>('cvdbPath', '') || '').trim();

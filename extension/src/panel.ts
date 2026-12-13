@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { compile, readSettings, sha256, traceFlags } from './compiler';
 import { CompileDiagnostics, LineMarker, LineState } from './diagnostics';
-import { findCvdb, TraceRun } from './runner';
+import { findCvdb, platformProblem, TraceRun } from './runner';
 export interface Services {
 	context: vscode.ExtensionContext;
 	diagnostics: CompileDiagnostics;
@@ -45,7 +45,7 @@ export class VizPanel implements vscode.Disposable {
 	private constructor(private readonly s: Services) {
 		const media = vscode.Uri.joinPath(s.context.extensionUri, 'media');
 		this.panel = vscode.window.createWebviewPanel('codeviz', 'CodeViz', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
-		this.panel.iconPath = vscode.Uri.joinPath(media, 'icon.svg');
+		this.panel.iconPath = vscode.Uri.joinPath(media, 'icon.png');
 		this.panel.webview.html = this.html(media);
 		this.panel.webview.onDidReceiveMessage((m: Incoming) => this.onMessage(m), undefined, this.disposables);
 		this.panel.onDidDispose(() => this.dispose(), undefined, this.disposables);
@@ -194,9 +194,14 @@ export class VizPanel implements vscode.Disposable {
 			this.post({ type: 'compileError', text: build.output.trim() || 'compilation failed' });
 			return;
 		}
+		const wrongPlatform = platformProblem();
+		if (wrongPlatform) {
+			this.post({ type: 'error', title: 'CodeViz cannot run here', text: wrongPlatform });
+			return;
+		}
 		const cvdb = findCvdb(this.s.context.extensionPath);
 		if (!cvdb) {
-			this.post({ type: 'error', title: 'cvdb was not found', text: 'Build it with:\n  cd cvdb && cmake -B build && cmake --build build\nor point the codeviz.cvdbPath setting at it. cvdb needs Linux or WSL.' });
+			this.post({ type: 'error', title: 'cvdb was not found', text: 'Build it with:\n  cd cvdb && cmake -B build -DCVDB_STATIC=ON && cmake --build build\nor point the codeviz.cvdbPath setting at it.' });
 			return;
 		}
 		this.sha = sha256(doc.getText());

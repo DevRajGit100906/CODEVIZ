@@ -3,9 +3,22 @@
   "displayName": "CodeViz",
   "description": "Visualize C++ programs step by step: call stack, heap with pointer arrows, STL containers, crashes and time complexity",
   "version": "0.1.0",
-  "publisher": "codeviz",
+  "publisher": "REPLACE-WITH-YOUR-PUBLISHER-ID",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1d2638",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DevRajGit100906/CODEVIZ.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DevRajGit100906/CODEVIZ/issues"
+  },
+  "homepage": "https://github.com/DevRajGit100906/CODEVIZ#readme",
   "engines": {
-    "vscode": "^1.150.0"
+    "vscode": "^1.75.0"
   },
   "categories": [
     "Debuggers",
@@ -168,14 +181,17 @@
     "pretest": "npm run compile-tests && npm run compile && npm run lint",
     "check-types": "tsc --noEmit",
     "lint": "eslint src",
-    "test": "vscode-test"
+    "test": "vscode-test",
+    "vsix": "vsce package --target linux-x64",
+    "publish:marketplace": "vsce publish --target linux-x64"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
-    "@types/vscode": "^1.150.0",
+    "@types/vscode": "^1.75.0",
     "@vscode/test-cli": "^0.0.15",
     "@vscode/test-electron": "^3.0.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.1",
     "eslint": "^10.5.0",
     "npm-run-all": "^4.1.5",
