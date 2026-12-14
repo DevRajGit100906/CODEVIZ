@@ -2,7 +2,7 @@ import * as cp from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { needsWsl, toWslPath, wslAvailable } from './wsl';
+import { needsWsl, toWslPath, wslAvailable, wslSpawn } from './wsl';
 export interface TraceOptions {
 	exe: string;
 	cwd: string;
@@ -94,7 +94,7 @@ export class TraceRun {
 			let stderr = '';
 			try {
 				if (needsWsl) {
-					this.child = cp.spawn('wsl', ['-e', toWslPath(cvdb), ...args], { cwd: o.cwd });
+					this.child = wslSpawn([toWslPath(cvdb), ...args], o.cwd);
 				} else {
 					this.child = cp.spawn(cvdb, args, { cwd: o.cwd });
 				}

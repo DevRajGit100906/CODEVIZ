@@ -24,3 +24,14 @@ export function toWslPath(p: string): string {
 	if (m) { return `/mnt/${m[1].toLowerCase()}/${m[2]}`; }
 	return normalized;
 }
+
+function shellEscape(s: string): string {
+	return "'" + s.replace(/'/g, "'\\''") + "'";
+}
+
+export function wslSpawn(args: string[], cwd?: string): cp.ChildProcess {
+	const wslCwd = cwd ? toWslPath(cwd) : undefined;
+	const escaped = args.map(shellEscape).join(' ');
+	const cmd = wslCwd ? `cd ${shellEscape(wslCwd)} && ${escaped}` : escaped;
+	return cp.spawn('wsl', ['--', 'bash', '-c', cmd]);
+}

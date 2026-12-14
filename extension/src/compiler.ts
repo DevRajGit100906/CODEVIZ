@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { needsWsl, toWslPath } from './wsl';
+import { needsWsl, toWslPath, wslSpawn } from './wsl';
 export interface BuildSettings {
 	compiler: string;
 	standard: string;
@@ -85,7 +85,7 @@ export function compile(source: string, s: BuildSettings, flags: string[], kind:
 		let child: cp.ChildProcess;
 		try {
 			if (needsWsl) {
-				child = cp.spawn('wsl', ['-e', s.compiler, '-fdiagnostics-color=never', ...flags, base, '-o', toWslPath(exe)], { cwd });
+				child = wslSpawn([s.compiler, '-fdiagnostics-color=never', ...flags, base, '-o', toWslPath(exe)], cwd);
 			} else {
 				child = cp.spawn(s.compiler, ['-fdiagnostics-color=never', ...flags, base, '-o', exe], { cwd });
 			}
