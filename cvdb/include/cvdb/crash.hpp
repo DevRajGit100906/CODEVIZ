@@ -1,7 +1,7 @@
 #pragma once
-#include <signal.h>
 #include <cstdint>
 #include <string>
+#include "cvdb/platform.hpp"
 namespace cvdb {
 struct CrashInfo {
     std::string kind;
@@ -11,5 +11,5 @@ struct CrashInfo {
     std::string json() const;
 };
 std::string signal_name(int sig);
-CrashInfo classify_crash(int sig, const siginfo_t &si, bool newest_is_user, bool assert_seen, uint64_t sp);
+CrashInfo classify_crash(int sig, const StopInfo &si, bool newest_is_user, bool assert_seen, uint64_t sp);
 }

@@ -23,6 +23,27 @@ bool Registers::dwarf(int regno, uint64_t &out) const {
     default: return false;
     }
 }
+uint64_t Registers::arg(int i) const {
+#ifdef _WIN32
+    switch (i) {
+    case 0: return gp.rcx;
+    case 1: return gp.rdx;
+    case 2: return gp.r8;
+    case 3: return gp.r9;
+    default: return 0;
+    }
+#else
+    switch (i) {
+    case 0: return gp.rdi;
+    case 1: return gp.rsi;
+    case 2: return gp.rdx;
+    case 3: return gp.rcx;
+    case 4: return gp.r8;
+    case 5: return gp.r9;
+    default: return 0;
+    }
+#endif
+}
 std::string Registers::xmm(int i) const {
     std::string s(16, '\0');
     if (have_fp && i >= 0 && i < 16) memcpy(&s[0], reinterpret_cast<const char *>(fp.xmm_space) + 16 * i, 16);

@@ -7,15 +7,59 @@ namespace {
 constexpr int MAX_DEPTH = 6;
 constexpr uint64_t CSTRING_SCAN = 65536;
 const char *ELLIPSIS = "\xe2\x80\xa6";
-uint64_t post_prologue(const Program &p, uint64_t low, uint64_t high) {
-    uint8_t b[16] = {};
-    p.code(low, b, size_t(std::min<uint64_t>(16, high - low)));
+int32_t imm32_at(const uint8_t *b) {
+    int32_t v;
+    memcpy(&v, b, 4);
+    return v;
+}
+// Walks the prologue to the point where rbp becomes the frame pointer, and
+// works out how far the call-frame address then sits above rbp. Handles the
+// plain `push rbp; mov rsp,rbp` frame and the heavier shape MinGW emits,
+// where extra registers are saved and rbp is parked inside the frame with
+// `lea d(rsp),rbp`.
+uint64_t post_prologue(const Program &p, uint64_t low, uint64_t high, uint64_t &cfa_off) {
+    cfa_off = 16;
+    uint8_t b[32] = {};
+    size_t n = size_t(std::min<uint64_t>(sizeof b, high - low));
+    p.code(low, b, n);
     size_t i = 0;
-    if (b[0] == 0xf3 && b[1] == 0x0f && b[2] == 0x1e && b[3] == 0xfa) i = 4;
-    if (b[i] != 0x55) return low;
-    ++i;
-    if (!(b[i] == 0x48 && (b[i + 1] == 0x89 || b[i + 1] == 0x8b) && (b[i + 2] == 0xe5 || b[i + 2] == 0xec))) return low;
-    i += 3;
+    if (n >= 4 && b[0] == 0xf3 && b[1] == 0x0f && b[2] == 0x1e && b[3] == 0xfa) i = 4;
+    if (i >= n || b[i] != 0x55) return low;
+    uint64_t pushed = 0, sub = 0;
+    int64_t disp = 0;
+    bool found = false;
+    while (i < n) {
+        uint8_t c = b[i];
+        if (c == 0x55 || c == 0x53 || c == 0x56 || c == 0x57) {
+            pushed += 8;
+            i += 1;
+        } else if (c == 0x41 && i + 1 < n && b[i + 1] >= 0x54 && b[i + 1] <= 0x57) {
+            pushed += 8;
+            i += 2;
+        } else if (c == 0x48 && i + 6 < n && b[i + 1] == 0x81 && b[i + 2] == 0xec) {
+            sub += uint64_t(imm32_at(b + i + 3));
+            i += 7;
+        } else if (c == 0x48 && i + 3 < n && b[i + 1] == 0x83 && b[i + 2] == 0xec) {
+            sub += uint64_t(int8_t(b[i + 3]));
+            i += 4;
+        } else if (c == 0x48 && i + 2 < n && (b[i + 1] == 0x89 || b[i + 1] == 0x8b) && (b[i + 2] == 0xe5 || b[i + 2] == 0xec)) {
+            i += 3;
+            found = true;
+            break;
+        } else if (c == 0x48 && i + 4 < n && b[i + 1] == 0x8d && b[i + 2] == 0x6c && b[i + 3] == 0x24) {
+            disp = int8_t(b[i + 4]);
+            i += 5;
+            found = true;
+            break;
+        } else if (c == 0x48 && i + 7 < n && b[i + 1] == 0x8d && b[i + 2] == 0xac && b[i + 3] == 0x24) {
+            disp = imm32_at(b + i + 4);
+            i += 8;
+            found = true;
+            break;
+        } else break;
+    }
+    if (!found) return low;
+    cfa_off = pushed + sub - uint64_t(disp) + 8;
     uint64_t pc = low + i;
     const LineRow *r = p.lines.row_at(pc);
     if (r && r->addr != pc) {
@@ -40,11 +84,11 @@ std::string char_repr(int64_t n) {
 }
 uint8_t Program::code_byte(uint64_t addr) const {
     uint8_t b = 0;
-    elf.read_vaddr(addr, &b, 1);
+    image.read_vaddr(addr, &b, 1);
     return b;
 }
 bool Program::in_rodata(uint64_t addr) const {
-    for (auto &r : elf.rodata())
+    for (auto &r : image.rodata())
         if (addr >= r.first && addr < r.second) return true;
     return false;
 }
@@ -88,8 +132,8 @@ void Program::build_scope(FuncInfo &f, uint32_t die, int parent) {
     for (uint32_t b : blocks) build_scope(f, b, idx);
 }
 bool Program::load(const std::string &exe, std::string &err) {
-    if (!elf.load(exe, err)) return false;
-    if (!dwarf.load(elf, err)) return false;
+    if (!image.load(exe, err)) return false;
+    if (!dwarf.load(image, err)) return false;
     uint32_t main_die = NONE;
     for (uint32_t i = 0; i < dwarf.dies.size(); ++i) {
         const Die &d = dwarf.dies[i];
@@ -136,7 +180,7 @@ bool Program::load(const std::string &exe, std::string &err) {
                 f.high = std::max(f.high, r.second);
             }
             if (f.high <= f.low) continue;
-            f.entry = post_prologue(*this, f.low, f.high);
+            f.entry = post_prologue(*this, f.low, f.high, f.cfa_off);
             uint32_t rt = dwarf.ref_follow(i, dw::AT_type);
             f.ret_type = rt == NONE ? -1 : types->from_die(rt);
             f.frame_base = dwarf.attr(i, dw::AT_frame_base);

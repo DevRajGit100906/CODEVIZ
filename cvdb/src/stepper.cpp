@@ -1,5 +1,4 @@
 #include "cvdb/stepper.hpp"
-#include <signal.h>
 #include <algorithm>
 #include <climits>
 #include <cstdlib>
@@ -19,10 +18,16 @@ std::string read_file(const std::string &path, bool &ok) {
     return ss.str();
 }
 std::string basename_of(const std::string &p) {
-    size_t s = p.find_last_of('/');
+    size_t s = p.find_last_of("/\\");
     return s == std::string::npos ? p : p.substr(s + 1);
 }
+#ifdef _WIN32
+// --disable-dynamicbase is the Windows counterpart of -no-pie: it keeps the
+// image at the base the debug information was written against.
+const char *DEFAULT_FLAGS = "-std=c++17 -g -O0 -fno-omit-frame-pointer -Wl,--disable-dynamicbase -fsanitize=bounds -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS";
+#else
 const char *DEFAULT_FLAGS = "-std=c++17 -g -O0 -fno-omit-frame-pointer -no-pie -fsanitize=bounds -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS";
+#endif
 }
 std::string Tracer::Step::json() const {
     std::string s = "{\"t\":\"step\",\"i\":" + std::to_string(i) + ",\"line\":" + std::to_string(line) + ",\"ev\":" + json_str(ev) + ",\"stk\":" + std::to_string(stk) + ",\"hp\":" + std::to_string(hp) + ",\"o\":" + std::to_string(o);
@@ -77,7 +82,7 @@ bool Tracer::start(std::string &err) {
     bps_ = std::make_unique<Breakpoints>(proc_);
     bps_->insert({prog_.main->entry});
     Event e = proc_.cont(0);
-    if (e.kind != Ev::Stopped || e.sig != SIGTRAP || proc_.regs().pc() - 1 != prog_.main->entry) {
+    if (e.kind != Ev::Stopped || e.sig != sig::Trap || proc_.regs().pc() - 1 != prog_.main->entry) {
         err = "the program ended before reaching main";
         return false;
     }
@@ -85,7 +90,7 @@ bool Tracer::start(std::string &err) {
     proc_.set_pc(prog_.main->entry);
     for (auto &f : prog_.funcs)
         if (&f != prog_.main) callbacks_.insert(f.entry);
-    for (auto &kv : prog_.elf.plt())
+    for (auto &kv : prog_.image.plt())
         if (kv.second.find("__glibcxx_assert_fail") != std::string::npos) assert_stubs_.insert(kv.first);
     find_stdin();
     ctx_ = std::make_unique<RenderCtx>(prog_, proc_.mem, *interner_, opt_.limits);
@@ -107,7 +112,7 @@ bool Tracer::start(std::string &err) {
     writer_->write("{\"t\":\"hdr\",\"v\":1,\"tool\":" + json_str(std::string("cvdb ") + CVDB_VERSION) + ",\"source\":" + json_str(prog_.source) + ",\"sha256\":" + json_str(sha256_hex(src)) + ",\"compile\":" + json_str(compile) + ",\"limits\":{\"steps\":" + std::to_string(L.steps) + ",\"seconds\":" + fmt_seconds(L.seconds) + ",\"heapObjects\":" + std::to_string(L.heap_objects) + ",\"arrayElems\":" + std::to_string(L.array_elems) + ",\"stepElems\":" + std::to_string(L.step_elems) + ",\"outputBytes\":" + std::to_string(L.output_bytes) + "}}");
     if (has_input_) writer_->write("{\"t\":\"inp\",\"s\":" + json_str(utf8_sanitize(input_bytes_)) + ",\"sha256\":" + json_str(sha256_hex(utf8_sanitize(input_bytes_))) + "}");
     Registers &r = proc_.regs();
-    frames_.push_if_new(prog_.main, Unwinder::cfa(r));
+    frames_.push_if_new(prog_.main, Unwinder::cfa(r, prog_.main->cfa_off));
     const LineRow *row = prog_.lines.row_at(r.pc());
     frames_.top().line = row ? int(row->line) : 0;
     frames_.top().pc = r.pc();
@@ -117,6 +122,11 @@ bool Tracer::start(std::string &err) {
     return true;
 }
 void Tracer::find_stdin() {
+#ifdef _WIN32
+    // The C runtime keeps no stable, documented stdin layout to read a
+    // consumed-byte count out of, so input position is simply not reported.
+    stdin_addr_ = 0;
+#else
     std::ifstream maps("/proc/" + std::to_string(proc_.pid()) + "/maps");
     std::string line;
     uint64_t base = 0;
@@ -139,6 +149,7 @@ void Tracer::find_stdin() {
     if (!libc.load(path, err)) return;
     const Symbol *s = libc.find_symbol("_IO_2_1_stdin_");
     if (s) stdin_addr_ = base + s->value;
+#endif
 }
 Var Tracer::make_var(const VarDecl &d, uint64_t cfa) {
     Var v;
@@ -520,7 +531,7 @@ Tracer::Outcome Tracer::event_outcome(const Event &e) {
         crash_.msg = signal_name(e.sig);
         return o;
     }
-    siginfo_t si = proc_.siginfo();
+    StopInfo si = proc_.stop_info();
     Registers &r = proc_.regs();
     uint64_t pc = r.pc();
     bool user = prog_.is_user_pc(pc);
@@ -549,7 +560,7 @@ bool Tracer::check_stop(uint64_t pc, int &cur_line) {
     const FuncInfo *f = prog_.func_at(pc);
     if (!f || pc < f->entry) return false;
     Registers &r = proc_.regs();
-    uint64_t cfa = Unwinder::cfa(r);
+    uint64_t cfa = Unwinder::cfa(r, f->cfa_off);
     if (pc == f->entry && (frames_.empty() || cfa < frames_.top().cfa)) {
         frames_.push_if_new(f, cfa);
         const LineRow *row = prog_.lines.row_at(pc);
@@ -574,7 +585,7 @@ bool Tracer::check_stop(uint64_t pc, int &cur_line) {
 Tracer::Outcome Tracer::run_library(bool finish_main, Lib &how) {
     while (true) {
         Event e = proc_.step();
-        if (e.kind != Ev::Stopped || e.sig != SIGTRAP) {
+        if (e.kind != Ev::Stopped || e.sig != sig::Trap) {
             how = Lib::Event;
             return event_outcome(e);
         }
@@ -588,7 +599,7 @@ Tracer::Outcome Tracer::run_library(bool finish_main, Lib &how) {
         bps_->insert(addrs);
         e = proc_.cont(deadline_);
         bps_->remove_all();
-        if (e.kind == Ev::Stopped && e.sig == SIGTRAP) {
+        if (e.kind == Ev::Stopped && e.sig == sig::Trap) {
             uint64_t pc = proc_.regs().pc() - 1;
             if (!addrs.count(pc)) {
                 how = Lib::Event;
@@ -685,7 +696,7 @@ Tracer::Outcome Tracer::machine(bool returning, bool finish_main) {
             if (how == Lib::Event) return o;
             if (how == Lib::Callback) {
                 Registers &rc = proc_.regs();
-                frames_.push_if_new(callback_fn_, Unwinder::cfa(rc));
+                frames_.push_if_new(callback_fn_, Unwinder::cfa(rc, callback_fn_->cfa_off));
                 const LineRow *row = prog_.lines.row_at(rc.pc());
                 frames_.top().line = row ? int(row->line) : 0;
                 frames_.top().pc = rc.pc();
@@ -712,7 +723,7 @@ Tracer::Outcome Tracer::machine(bool returning, bool finish_main) {
         uint64_t old_sp = r.sp();
         bool ret_insn = prog_.code_byte(pc) == 0xc3 && !frames_.empty() && frames_.top().fn == fn && old_sp + 8 == frames_.top().cfa;
         Event e = proc_.step();
-        if (e.kind != Ev::Stopped || e.sig != SIGTRAP) return event_outcome(e);
+        if (e.kind != Ev::Stopped || e.sig != sig::Trap) return event_outcome(e);
         Registers &r2 = proc_.regs();
         uint64_t npc = r2.pc();
         if (ret_insn) {
@@ -734,20 +745,20 @@ Tracer::Outcome Tracer::machine(bool returning, bool finish_main) {
             LibCall lc;
             lc.ret = ra;
             lc.sp = r2.sp() + 8;
-            auto it = prog_.elf.plt().find(npc);
-            if (it != prog_.elf.plt().end()) {
+            auto it = prog_.image.plt().find(npc);
+            if (it != prog_.image.plt().end()) {
                 const std::string &nm = it->second;
                 if (nm == "malloc" || nm == "_Znwm" || nm == "_Znam") {
                     lc.alloc = true;
-                    lc.size = r2.gp.rdi;
+                    lc.size = r2.arg(0);
                 } else if (nm == "calloc") {
                     lc.alloc = true;
-                    lc.size = r2.gp.rdi * r2.gp.rsi;
+                    lc.size = r2.arg(0) * r2.arg(1);
                 } else if (nm == "realloc") {
-                    heap_.free(r2.gp.rdi);
+                    heap_.free(r2.arg(0));
                     lc.alloc = true;
-                    lc.size = r2.gp.rsi;
-                } else if (nm == "free" || nm == "_ZdlPv" || nm == "_ZdlPvm" || nm == "_ZdaPv" || nm == "_ZdaPvm") heap_.free(r2.gp.rdi);
+                    lc.size = r2.arg(1);
+                } else if (nm == "free" || nm == "_ZdlPv" || nm == "_ZdlPvm" || nm == "_ZdaPv" || nm == "_ZdaPvm") heap_.free(r2.arg(0));
             }
             lib_.push_back(lc);
             continue;
@@ -766,7 +777,7 @@ Tracer::Outcome Tracer::finish_process() {
             proc_.kill();
             return {Out::Exit, 137, false};
         }
-        if (e.kind == Ev::Stopped && e.sig == SIGTRAP) continue;
+        if (e.kind == Ev::Stopped && e.sig == sig::Trap) continue;
         Outcome o = event_outcome(e);
         o.after_main = true;
         return o;

@@ -28,7 +28,7 @@ const std::unordered_map<uint64_t, DwarfInfo::Abbrev> &DwarfInfo::abbrevs(uint64
     }
     return table;
 }
-bool DwarfInfo::load(const ElfFile &elf, std::string &err) {
+bool DwarfInfo::load(const BinaryFile &elf, std::string &err) {
     info_ = elf.contents(".debug_info");
     abbrev_ = elf.contents(".debug_abbrev");
     str_section = elf.contents(".debug_str");

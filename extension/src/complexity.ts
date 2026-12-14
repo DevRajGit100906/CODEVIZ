@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { compile, readSettings, traceFlags } from './compiler';
+import { activeMode } from './toolchain';
 import { CompileDiagnostics } from './diagnostics';
 type Rand = () => number;
 export interface Shape {
@@ -265,7 +266,7 @@ export class ComplexityAnalyzer implements vscode.Disposable {
 		await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'CP Iterator: analyzing complexity', cancellable: true }, async (progress, token) => {
 			progress.report({ message: 'compiling with --coverage' });
 			const settings = readSettings();
-			const build = await compile(doc.uri.fsPath, settings, [...traceFlags(settings), '--coverage'], 'cx');
+			const build = await compile(doc.uri.fsPath, settings, [...traceFlags(settings, activeMode() ?? 'native'), '--coverage'], 'cx');
 			this.diagnostics.show(doc, build.output, build.cwd, !build.ok);
 			if (!build.ok) {
 				void vscode.window.showErrorMessage('CP Iterator: the program does not compile; see the Problems panel.');

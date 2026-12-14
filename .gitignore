@@ -1,6 +1,7 @@
 # --- cvdb: the C++ debugger ---------------------------------------
 # CMake writes everything here (README: cmake -B build)
 cvdb/build/
+cvdb/build-win/
 build/
 # Compiled output, in case anything is built in place
 *.o

@@ -1,5 +1,4 @@
 #pragma once
-#include <sys/types.h>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
@@ -12,7 +11,11 @@ struct MemoryError : std::runtime_error {
 class Memory {
 public:
     ~Memory();
-    void attach(pid_t pid);
+#ifdef _WIN32
+    void attach(void *process_handle);
+#else
+    void attach(int pid);
+#endif
     void clear();
     bool read(uint64_t addr, void *out, size_t n);
     std::string bytes(uint64_t addr, size_t n);
@@ -24,8 +27,12 @@ public:
 private:
     bool raw(uint64_t addr, void *out, size_t n);
     static constexpr uint64_t PAGE = 4096;
-    pid_t pid_ = -1;
+#ifdef _WIN32
+    void *proc_ = nullptr;
+#else
+    int pid_ = -1;
     int fd_ = -1;
+#endif
     std::unordered_map<uint64_t, std::shared_ptr<std::string>> pages_;
     uint64_t ov_base_ = 0;
     std::string ov_;

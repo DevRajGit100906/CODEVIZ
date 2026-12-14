@@ -37,7 +37,7 @@ struct UserFrame {
 };
 class Unwinder {
 public:
-    static uint64_t cfa(const Registers &r) { return r.bp() + 16; }
+    static uint64_t cfa(const Registers &r, uint64_t cfa_off = 16) { return r.bp() + cfa_off; }
     static uint64_t return_address(Memory &m, const Registers &r) { return m.u64(r.sp()); }
     void prune(uint64_t sp);
     bool push_if_new(const FuncInfo *fn, uint64_t cfa);

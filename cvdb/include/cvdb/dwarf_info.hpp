@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-#include "cvdb/elf_file.hpp"
+#include "cvdb/binary_file.hpp"
 namespace cvdb {
 namespace dw {
 enum Tag : uint16_t {
@@ -147,7 +147,7 @@ struct Cu {
 };
 class DwarfInfo {
 public:
-    bool load(const ElfFile &elf, std::string &err);
+    bool load(const BinaryFile &image, std::string &err);
     std::vector<Die> dies;
     std::vector<Attr> attrs;
     std::vector<Cu> cus;

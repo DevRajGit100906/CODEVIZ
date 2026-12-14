@@ -8,8 +8,33 @@ permissions:
   contents: read
   id-token: write
 jobs:
+  cvdb-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+      - name: Build cvdb.exe
+        shell: msys2 {0}
+        run: |
+          cmake -S cvdb -B cvdb/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DCVDB_STATIC=ON
+          cmake --build cvdb/build-win
+          ./cvdb/build-win/cvdb.exe --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cvdb-windows
+          path: cvdb/build-win/cvdb.exe
+          if-no-files-found: error
+
   publish:
     runs-on: ubuntu-latest
+    needs: cvdb-windows
     environment: production
     steps:
       - uses: actions/checkout@v4
@@ -20,11 +45,18 @@ jobs:
         run: |
           cmake -S cvdb -B cvdb/build -DCMAKE_BUILD_TYPE=Release -DCVDB_STATIC=ON
           cmake --build cvdb/build -j"$(nproc)"
+      - name: Fetch the Windows cvdb
+        uses: actions/download-artifact@v4
+        with:
+          name: cvdb-windows
+          path: cvdb/build-win
       - name: Install extension dependencies
         working-directory: extension
         run: npm ci
       - name: Package universal VSIX
         working-directory: extension
+        env:
+          CVDB_WIN_REQUIRED: '1'
         run: npx @vscode/vsce package
       - name: Locate the package
         id: pkg

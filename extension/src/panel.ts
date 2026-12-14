@@ -4,6 +4,7 @@ import * as vscode from 'vscode';
 import { compile, readSettings, sha256, traceFlags } from './compiler';
 import { CompileDiagnostics, LineMarker, LineState } from './diagnostics';
 import { findCvdb, platformProblem, TraceRun } from './runner';
+import { activeMode } from './toolchain';
 export interface Services {
 	context: vscode.ExtensionContext;
 	diagnostics: CompileDiagnostics;
@@ -185,7 +186,7 @@ export class VizPanel implements vscode.Disposable {
 		this.paint(false);
 		this.post({ type: 'compiling', file });
 		const settings = readSettings();
-		const build = await compile(doc.uri.fsPath, settings, traceFlags(settings), 'run');
+		const build = await compile(doc.uri.fsPath, settings, traceFlags(settings, activeMode() ?? 'native'), 'run');
 		if (id !== this.runId) {
 			return;
 		}

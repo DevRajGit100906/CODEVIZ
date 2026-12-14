@@ -4,7 +4,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { needsWsl, toWslPath, wslSpawn } from './wsl';
+import { toWslPath, wslSpawn } from './wsl';
+import { isWindows, Mode, resolveToolchain, SETUP_HELP } from './toolchain';
 export interface BuildSettings {
 	compiler: string;
 	standard: string;
@@ -57,8 +58,11 @@ export function splitArgs(text: string): string[] {
 	}
 	return out;
 }
-export function traceFlags(s: BuildSettings): string[] {
-	return [`-std=${s.standard}`, '-g', '-O0', '-fno-omit-frame-pointer', '-no-pie', '-fsanitize=bounds', '-fsanitize-undefined-trap-on-error', '-D_GLIBCXX_ASSERTIONS', ...s.extra];
+export function traceFlags(s: BuildSettings, mode: Mode = 'native'): string[] {
+	// On Windows the image has to stay at the base the debug information was
+	// written against; --disable-dynamicbase is the counterpart of -no-pie.
+	const fixedBase = isWindows && mode === 'native' ? '-Wl,--disable-dynamicbase' : '-no-pie';
+	return [`-std=${s.standard}`, '-g', '-O0', '-fno-omit-frame-pointer', fixedBase, '-fsanitize=bounds', '-fsanitize-undefined-trap-on-error', '-D_GLIBCXX_ASSERTIONS', ...s.extra];
 }
 export function workDir(source: string, kind: string): string {
 	const hash = crypto.createHash('sha1').update(source).digest('hex').slice(0, 12);
@@ -72,10 +76,17 @@ export function sha256(text: string): string {
 export function compile(source: string, s: BuildSettings, flags: string[], kind: string): Promise<BuildResult> {
 	const dir = workDir(source, kind);
 	const name = path.basename(source, path.extname(source)) || 'main';
-	const exe = path.join(dir, name);
 	const cwd = path.dirname(source);
 	const base = path.basename(source);
-	const command = [s.compiler, ...flags, base, '-o', name].join(' ');
+	const tc = resolveToolchain(s.compiler);
+	// MinGW produces name.exe; asking for it by name keeps the path we then
+	// look for and hand to cvdb exactly right.
+	const outName = tc?.mode === 'native' && isWindows ? `${name}.exe` : name;
+	const exe = path.join(dir, outName);
+	const command = [s.compiler, ...flags, base, '-o', outName].join(' ');
+	if (!tc) {
+		return Promise.resolve({ ok: false, exe, dir, cwd, command, output: SETUP_HELP });
+	}
 	try {
 		fs.rmSync(exe, { force: true });
 	} catch {
@@ -84,21 +95,18 @@ export function compile(source: string, s: BuildSettings, flags: string[], kind:
 		let output = '';
 		let child: cp.ChildProcess;
 		try {
-			if (needsWsl) {
-				child = wslSpawn([s.compiler, '-fdiagnostics-color=never', ...flags, base, '-o', toWslPath(exe)], cwd);
+			if (tc.mode === 'wsl') {
+				child = wslSpawn([tc.compiler, '-fdiagnostics-color=never', ...flags, base, '-o', toWslPath(exe)], cwd);
 			} else {
-				child = cp.spawn(s.compiler, ['-fdiagnostics-color=never', ...flags, base, '-o', exe], { cwd });
+				child = cp.spawn(tc.compiler, ['-fdiagnostics-color=never', ...flags, base, '-o', exe], { cwd });
 			}
 		} catch (e) {
-			resolve({ ok: false, exe, dir, cwd, command, output: `cannot run ${s.compiler}: ${String(e)}` });
+			resolve({ ok: false, exe, dir, cwd, command, output: `cannot run ${tc.compiler}: ${String(e)}` });
 			return;
 		}
 		child.stdout?.on('data', d => output += d.toString());
 		child.stderr?.on('data', d => output += d.toString());
-		const installHint = needsWsl
-			? `Make sure WSL is installed (wsl --install) and g++ is available in WSL (wsl -e sudo apt install g++).`
-			: `Set cpiterator.compilerPath, or install g++ (sudo apt install g++).`;
-		child.on('error', e => resolve({ ok: false, exe, dir, cwd, command, output: `cannot run ${s.compiler}: ${e.message}. ${installHint}` }));
+		child.on('error', e => resolve({ ok: false, exe, dir, cwd, command, output: `cannot run ${tc.compiler}: ${e.message}\n\n${SETUP_HELP}` }));
 		child.on('close', code => resolve({ ok: code === 0 && fs.existsSync(exe), exe, dir, cwd, command, output }));
 	});
 }

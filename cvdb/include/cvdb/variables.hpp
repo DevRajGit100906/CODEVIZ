@@ -7,8 +7,8 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#include "cvdb/binary_file.hpp"
 #include "cvdb/dwarf_info.hpp"
-#include "cvdb/elf_file.hpp"
 #include "cvdb/line_table.hpp"
 #include "cvdb/memory.hpp"
 #include "cvdb/registers.hpp"
@@ -35,6 +35,10 @@ struct FuncInfo {
     uint32_t die = NONE;
     std::string name;
     uint64_t low = 0, high = 0, entry = 0;
+    // Distance from the frame pointer to the call-frame address. 16 for the
+    // plain `push rbp; mov rsp,rbp` frame; larger when the prologue saves more
+    // registers or parks rbp inside the frame with `lea d(rsp),rbp`.
+    uint64_t cfa_off = 16;
     int ret_type = -1;
     const Attr *frame_base = nullptr;
     std::vector<Scope> scopes;
@@ -56,11 +60,11 @@ public:
     bool load(const std::string &exe, std::string &err);
     const FuncInfo *func_at(uint64_t pc) const;
     bool is_user_pc(uint64_t pc) const;
-    bool code(uint64_t addr, void *out, size_t n) const { return elf.read_vaddr(addr, out, n); }
+    bool code(uint64_t addr, void *out, size_t n) const { return image.read_vaddr(addr, out, n); }
     uint8_t code_byte(uint64_t addr) const;
     std::vector<VarDecl> scope_chain_vars(const FuncInfo &f, uint64_t pc, std::vector<int> &chain) const;
     bool in_rodata(uint64_t addr) const;
-    ElfFile elf;
+    BinaryFile image;
     DwarfInfo dwarf;
     LineTable lines;
     std::unique_ptr<TypeTable> types;

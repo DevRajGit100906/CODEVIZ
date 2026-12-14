@@ -4,6 +4,7 @@
 #include <sys/personality.h>
 #include <sys/ptrace.h>
 #include <sys/time.h>
+#include <sys/user.h>
 #include <sys/wait.h>
 #include <termios.h>
 #include <unistd.h>
@@ -105,8 +106,8 @@ bool Process::spawn(const std::string &exe, const std::string &input_path, std::
         err = "cannot start " + exe;
         return false;
     }
-    ptrace(PTRACE_SETOPTIONS, pid_, nullptr, reinterpret_cast<void *>(long(PTRACE_O_EXITKILL)));
-    mem.attach(pid_);
+    ptrace(PTRACE_SETOPTIONS, pid_t(pid_), nullptr, reinterpret_cast<void *>(long(PTRACE_O_EXITKILL)));
+    mem.attach(int(pid_));
     int fl = fcntl(master_, F_GETFL);
     fcntl(master_, F_SETFL, fl | O_NONBLOCK);
     sigset_t block, old;
@@ -135,8 +136,8 @@ Event Process::wait_event() {
     mem.clear();
     int status = 0;
     while (true) {
-        pid_t r = waitpid(pid_, &status, __WALL);
-        if (r == pid_) break;
+        pid_t r = waitpid(pid_t(pid_), &status, __WALL);
+        if (r == pid_t(pid_)) break;
         if (r < 0 && errno == EINTR) continue;
         alive_ = false;
         return {Ev::Exited, 0, 0};
@@ -153,7 +154,7 @@ Event Process::wait_event() {
 }
 Event Process::step() {
     if (!alive_) return {Ev::Exited, 0, 0};
-    if (ptrace(PTRACE_SINGLESTEP, pid_, nullptr, nullptr) != 0) {
+    if (ptrace(PTRACE_SINGLESTEP, pid_t(pid_), nullptr, nullptr) != 0) {
         alive_ = false;
         return {Ev::Exited, 0, 0};
     }
@@ -162,7 +163,7 @@ Event Process::step() {
 Event Process::cont(double deadline) {
     if (!alive_) return {Ev::Exited, 0, 0};
     if (deadline > 0 && now_seconds() >= deadline) return {Ev::TimedOut, 0, 0};
-    if (ptrace(PTRACE_CONT, pid_, nullptr, nullptr) != 0) {
+    if (ptrace(PTRACE_CONT, pid_t(pid_), nullptr, nullptr) != 0) {
         alive_ = false;
         return {Ev::Exited, 0, 0};
     }
@@ -172,12 +173,12 @@ Event Process::cont(double deadline) {
     int status = 0;
     bool timed_out = false;
     while (true) {
-        pid_t r = waitpid(pid_, &status, __WALL);
-        if (r == pid_) break;
+        pid_t r = waitpid(pid_t(pid_), &status, __WALL);
+        if (r == pid_t(pid_)) break;
         if (r < 0 && errno == EINTR) {
             if (deadline > 0 && now_seconds() >= deadline && !timed_out) {
                 timed_out = true;
-                ::kill(pid_, SIGSTOP);
+                ::kill(pid_t(pid_), SIGSTOP);
             }
             continue;
         }
@@ -197,10 +198,38 @@ Event Process::cont(double deadline) {
     if (timed_out) return {Ev::TimedOut, 0, 0};
     return {Ev::Stopped, WSTOPSIG(status), 0};
 }
+namespace {
+void to_gp(const user_regs_struct &u, GpRegs &g) {
+    g.rax = u.rax;
+    g.rbx = u.rbx;
+    g.rcx = u.rcx;
+    g.rdx = u.rdx;
+    g.rsi = u.rsi;
+    g.rdi = u.rdi;
+    g.rbp = u.rbp;
+    g.rsp = u.rsp;
+    g.r8 = u.r8;
+    g.r9 = u.r9;
+    g.r10 = u.r10;
+    g.r11 = u.r11;
+    g.r12 = u.r12;
+    g.r13 = u.r13;
+    g.r14 = u.r14;
+    g.r15 = u.r15;
+    g.rip = u.rip;
+    g.eflags = u.eflags;
+}
+}
 Registers &Process::regs() {
     if (!regs_valid_ && alive_) {
-        ptrace(PTRACE_GETREGS, pid_, nullptr, &regs_.gp);
-        regs_.have_fp = ptrace(PTRACE_GETFPREGS, pid_, nullptr, &regs_.fp) == 0;
+        user_regs_struct u{};
+        if (ptrace(PTRACE_GETREGS, pid_t(pid_), nullptr, &u) == 0) to_gp(u, regs_.gp);
+        user_fpregs_struct f{};
+        regs_.have_fp = ptrace(PTRACE_GETFPREGS, pid_t(pid_), nullptr, &f) == 0;
+        if (regs_.have_fp) {
+            memcpy(regs_.fp.st_space, f.st_space, sizeof regs_.fp.st_space);
+            memcpy(regs_.fp.xmm_space, f.xmm_space, sizeof regs_.fp.xmm_space);
+        }
         regs_valid_ = true;
     }
     return regs_;
@@ -208,19 +237,26 @@ Registers &Process::regs() {
 void Process::set_pc(uint64_t pc) {
     Registers &r = regs();
     r.gp.rip = pc;
-    ptrace(PTRACE_SETREGS, pid_, nullptr, &r.gp);
+    user_regs_struct u{};
+    if (ptrace(PTRACE_GETREGS, pid_t(pid_), nullptr, &u) != 0) return;
+    u.rip = pc;
+    ptrace(PTRACE_SETREGS, pid_t(pid_), nullptr, &u);
 }
-siginfo_t Process::siginfo() {
+StopInfo Process::stop_info() {
     siginfo_t si;
     memset(&si, 0, sizeof si);
-    ptrace(PTRACE_GETSIGINFO, pid_, nullptr, &si);
-    return si;
+    ptrace(PTRACE_GETSIGINFO, pid_t(pid_), nullptr, &si);
+    StopInfo s;
+    s.addr = reinterpret_cast<uint64_t>(si.si_addr);
+    s.has_addr = si.si_addr != nullptr || si.si_signo == SIGSEGV || si.si_signo == SIGBUS;
+    s.int_div_zero = si.si_signo == SIGFPE && si.si_code == FPE_INTDIV;
+    return s;
 }
 void Process::kill() {
     if (alive_ && pid_ > 0) {
-        ::kill(pid_, SIGKILL);
+        ::kill(pid_t(pid_), SIGKILL);
         int status;
-        waitpid(pid_, &status, __WALL);
+        waitpid(pid_t(pid_), &status, __WALL);
         alive_ = false;
     }
 }

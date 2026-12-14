@@ -1,21 +1,24 @@
 cmake_minimum_required(VERSION 3.16)
-project(cvdb VERSION 0.1.0 LANGUAGES CXX)
+project(cvdb VERSION 0.3.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
-option(CVDB_STATIC "Link cvdb statically, so it runs on any x86-64 Linux" OFF)
+option(CVDB_STATIC "Link cvdb statically, so it runs without a toolchain runtime alongside" OFF)
 find_package(Threads REQUIRED)
+if(WIN32)
+  set(CVDB_PLATFORM_SOURCES src/pe_file.cpp src/process_win.cpp src/memory_win.cpp)
+else()
+  set(CVDB_PLATFORM_SOURCES src/elf_file.cpp src/process.cpp src/memory.cpp)
+endif()
 add_library(cvdbcore STATIC
-  src/elf_file.cpp
+  ${CVDB_PLATFORM_SOURCES}
   src/dwarf_info.cpp
   src/line_table.cpp
   src/types.cpp
-  src/memory.cpp
   src/registers.cpp
-  src/process.cpp
   src/breakpoint.cpp
   src/unwinder.cpp
   src/variables.cpp
@@ -27,12 +30,19 @@ add_library(cvdbcore STATIC
 target_include_directories(cvdbcore PUBLIC include)
 target_compile_options(cvdbcore PRIVATE -Wall -Wextra)
 target_compile_definitions(cvdbcore PUBLIC CVDB_VERSION="${PROJECT_VERSION}")
-target_link_libraries(cvdbcore PUBLIC Threads::Threads util)
+if(WIN32)
+  target_link_libraries(cvdbcore PUBLIC Threads::Threads)
+else()
+  target_link_libraries(cvdbcore PUBLIC Threads::Threads util)
+endif()
 add_executable(cvdb src/main.cpp)
 target_link_libraries(cvdb PRIVATE cvdbcore)
 target_compile_options(cvdb PRIVATE -Wall -Wextra)
 if(CVDB_STATIC)
   target_link_options(cvdb PRIVATE -static -s)
+  if(WIN32)
+    target_link_options(cvdb PRIVATE -static-libgcc -static-libstdc++)
+  endif()
 endif()
 enable_testing()
 add_executable(test_dwarf tests/test_dwarf.cpp)

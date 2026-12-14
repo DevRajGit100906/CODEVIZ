@@ -1,3 +1,8 @@
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#include <windows.h>
+#endif
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
@@ -13,12 +18,23 @@ int usage() {
     return 64;
 }
 std::string absolute(const std::string &p) {
+#ifdef _WIN32
+    char buf[4096];
+    if (GetFullPathNameA(p.c_str(), DWORD(sizeof buf), buf, nullptr)) return buf;
+    return p;
+#else
     char buf[PATH_MAX];
     if (realpath(p.c_str(), buf)) return buf;
     return p;
+#endif
 }
 }
 int main(int argc, char **argv) {
+#ifdef _WIN32
+    // Keep the JSONL stream byte-for-byte what the tracer wrote, with no
+    // newline translation on the way out.
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
     if (argc >= 2 && (std::strcmp(argv[1], "--version") == 0 || std::strcmp(argv[1], "version") == 0)) {
         std::printf("cvdb %s\n", CVDB_VERSION);
         return 0;

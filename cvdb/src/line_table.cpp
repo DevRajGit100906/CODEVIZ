@@ -1,7 +1,25 @@
 #include "cvdb/line_table.hpp"
 #include <algorithm>
 namespace cvdb {
-std::string normalize_path(const std::string &path) {
+namespace {
+bool drive_prefixed(const std::string &p) {
+    return p.size() > 1 && p[1] == ':' && ((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z'));
+}
+bool absolute_path(const std::string &p) {
+    if (p.empty()) return false;
+    if (p[0] == '/' || p[0] == '\\') return true;
+    return drive_prefixed(p) && (p[2] == '/' || p[2] == '\\');
+}
+}
+std::string normalize_path(const std::string &raw) {
+    std::string path = raw;
+    for (char &c : path)
+        if (c == '\\') c = '/';
+    std::string drive;
+    if (drive_prefixed(path)) {
+        drive = path.substr(0, 2);
+        path.erase(0, 2);
+    }
     std::vector<std::string> parts;
     bool abs = !path.empty() && path[0] == '/';
     size_t i = 0;
@@ -15,7 +33,8 @@ std::string normalize_path(const std::string &path) {
         } else if (!part.empty() && part != ".") parts.push_back(part);
         i = j + 1;
     }
-    std::string out = abs ? "/" : "";
+    std::string out = drive;
+    if (abs) out += "/";
     for (size_t k = 0; k < parts.size(); ++k) {
         if (k) out += "/";
         out += parts[k];
@@ -24,7 +43,7 @@ std::string normalize_path(const std::string &path) {
 }
 std::string join_path(const std::string &dir, const std::string &name) {
     if (name.empty()) return dir;
-    if (name[0] == '/' || dir.empty()) return normalize_path(name);
+    if (absolute_path(name) || dir.empty()) return normalize_path(name);
     return normalize_path(dir + "/" + name);
 }
 namespace {
