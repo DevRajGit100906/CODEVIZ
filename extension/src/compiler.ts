@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { needsWsl, toWslPath } from './wsl';
 export interface BuildSettings {
 	compiler: string;
 	standard: string;
@@ -83,14 +84,21 @@ export function compile(source: string, s: BuildSettings, flags: string[], kind:
 		let output = '';
 		let child: cp.ChildProcess;
 		try {
-			child = cp.spawn(s.compiler, ['-fdiagnostics-color=never', ...flags, base, '-o', exe], { cwd });
+			if (needsWsl) {
+				child = cp.spawn('wsl', ['-e', s.compiler, '-fdiagnostics-color=never', ...flags, base, '-o', toWslPath(exe)], { cwd });
+			} else {
+				child = cp.spawn(s.compiler, ['-fdiagnostics-color=never', ...flags, base, '-o', exe], { cwd });
+			}
 		} catch (e) {
 			resolve({ ok: false, exe, dir, cwd, command, output: `cannot run ${s.compiler}: ${String(e)}` });
 			return;
 		}
 		child.stdout?.on('data', d => output += d.toString());
 		child.stderr?.on('data', d => output += d.toString());
-		child.on('error', e => resolve({ ok: false, exe, dir, cwd, command, output: `cannot run ${s.compiler}: ${e.message}. Set cpiterator.compilerPath, or install g++ (sudo apt install g++).` }));
+		const installHint = needsWsl
+			? `Make sure WSL is installed (wsl --install) and g++ is available in WSL (wsl -e sudo apt install g++).`
+			: `Set cpiterator.compilerPath, or install g++ (sudo apt install g++).`;
+		child.on('error', e => resolve({ ok: false, exe, dir, cwd, command, output: `cannot run ${s.compiler}: ${e.message}. ${installHint}` }));
 		child.on('close', code => resolve({ ok: code === 0 && fs.existsSync(exe), exe, dir, cwd, command, output }));
 	});
 }

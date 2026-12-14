@@ -2,6 +2,7 @@ import * as cp from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { needsWsl, toWslPath, wslAvailable } from './wsl';
 export interface TraceOptions {
 	exe: string;
 	cwd: string;
@@ -38,17 +39,27 @@ function executable(p: string): boolean {
 	}
 }
 export function platformProblem(): string | undefined {
+	if (process.platform === 'win32') {
+		if (!wslAvailable()) {
+			return 'CP Iterator needs WSL (Windows Subsystem for Linux) to run on Windows.\n\nInstall it with:  wsl --install\nthen restart VS Code.';
+		}
+		return undefined;
+	}
 	if (process.platform !== 'linux') {
-		return `CP Iterator records programs with ptrace, so it only runs on Linux. This window's extension host is ${process.platform}.\n\nOn Windows, install the WSL extension, run "WSL: Connect to WSL", and open your file there; CP Iterator then runs inside WSL.`;
+		return `CP Iterator records programs with ptrace, so it only runs on Linux or Windows (via WSL). This window's extension host is ${process.platform}.`;
 	}
 	if (process.arch !== 'x64') {
 		return `CP Iterator only supports x86-64 Linux; this machine is ${process.arch}. You can build cvdb from source for this architecture and point cpiterator.cvdbPath at it.`;
 	}
 	return undefined;
 }
+function fileExists(p: string): boolean {
+	try { return fs.statSync(p).isFile(); } catch { return false; }
+}
 export function findCvdb(extensionPath: string): string | undefined {
 	const configured = (vscode.workspace.getConfiguration('cpiterator').get<string>('cvdbPath', '') || '').trim();
 	if (configured) {
+		if (needsWsl) { return fileExists(configured) ? configured : undefined; }
 		return executable(configured) ? configured : undefined;
 	}
 	const candidates = [path.join(extensionPath, 'bin', 'cvdb')];
@@ -62,7 +73,7 @@ export function findCvdb(extensionPath: string): string | undefined {
 			candidates.push(path.join(dir, 'cvdb'));
 		}
 	}
-	return candidates.find(executable);
+	return candidates.find(needsWsl ? fileExists : executable);
 }
 export class TraceRun {
 	readonly done: Promise<TraceResult>;
@@ -72,16 +83,21 @@ export class TraceRun {
 	private rest = '';
 	private timer: NodeJS.Timeout | undefined;
 	constructor(cvdb: string, o: TraceOptions, private readonly onLines: (lines: string[]) => void) {
-		const args = ['trace', o.exe, '--max-steps', String(Math.max(1, Math.floor(o.maxSteps))), '--max-seconds', String(Math.max(0, o.maxSeconds)), '--compile', o.compile];
+		const wp = needsWsl ? toWslPath : (x: string) => x;
+		const args = ['trace', wp(o.exe), '--max-steps', String(Math.max(1, Math.floor(o.maxSteps))), '--max-seconds', String(Math.max(0, o.maxSeconds)), '--compile', o.compile];
 		if (o.input.length > 0) {
 			const file = path.join(o.dir, 'input.txt');
 			fs.writeFileSync(file, o.input);
-			args.push('--input', file);
+			args.push('--input', wp(file));
 		}
 		this.done = new Promise(resolve => {
 			let stderr = '';
 			try {
-				this.child = cp.spawn(cvdb, args, { cwd: o.cwd });
+				if (needsWsl) {
+					this.child = cp.spawn('wsl', ['-e', toWslPath(cvdb), ...args], { cwd: o.cwd });
+				} else {
+					this.child = cp.spawn(cvdb, args, { cwd: o.cwd });
+				}
 			} catch (e) {
 				resolve({ code: null, stderr: String(e), killed: false });
 				return;
