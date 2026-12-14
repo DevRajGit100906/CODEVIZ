@@ -2,7 +2,7 @@
   "name": "competitive-programming-iterator",
   "displayName": "Competitive Programming Iterator",
   "description": "Step through C++ programs line by line: call stack, heap with pointer arrows, STL containers, crashes and time complexity",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "DevRajGit100906",
   "license": "MIT",
   "icon": "media/icon.png",
