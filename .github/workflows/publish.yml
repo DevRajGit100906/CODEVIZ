@@ -23,9 +23,9 @@ jobs:
       - name: Install extension dependencies
         working-directory: extension
         run: npm ci
-      - name: Package
+      - name: Package universal VSIX
         working-directory: extension
-        run: npm run vsix
+        run: npx @vscode/vsce package
       - name: Locate the package
         id: pkg
         working-directory: extension
