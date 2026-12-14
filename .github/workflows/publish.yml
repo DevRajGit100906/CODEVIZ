@@ -1,0 +1,42 @@
+name: Publish extension
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build cvdb (static, runs on any x86-64 Linux)
+        run: |
+          cmake -S cvdb -B cvdb/build -DCMAKE_BUILD_TYPE=Release -DCVDB_STATIC=ON
+          cmake --build cvdb/build -j"$(nproc)"
+      - name: Install extension dependencies
+        working-directory: extension
+        run: npm ci
+      - name: Package
+        working-directory: extension
+        run: npm run vsix
+      - name: Locate the package
+        id: pkg
+        working-directory: extension
+        run: echo "file=$(ls -1 *.vsix | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Publish to the VS Code Marketplace
+        working-directory: extension
+        run: npx @vscode/vsce publish --oidc --skip-duplicate --packagePath "${{ steps.pkg.outputs.file }}"
+      - name: Publish to Open VSX
+        working-directory: extension
+        continue-on-error: true
+        run: npx ovsx publish --trusted-publishing --skip-duplicate --packagePath "${{ steps.pkg.outputs.file }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: extension/*.vsix
